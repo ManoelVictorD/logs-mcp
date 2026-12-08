@@ -96,7 +96,7 @@ describe("vetores adversários", () => {
     expect(jsonDe<{ erro: string }>(explicacao).erro).not.toContain("SenhaFAKE123");
   });
 
-  it("regex maliciosa (ReDoS) não trava a busca", async () => {
+  it("regex maliciosa (ReDoS) é rejeitada antes de executar", async () => {
     const inicio = Date.now();
     // O padrão é montado por concatenação de propósito: é DADO de teste
     // (vetor ReDoS), nunca uma regex compilada pelo próprio teste — a
@@ -108,7 +108,8 @@ describe("vetores adversários", () => {
       regex: true,
     });
     expect(Date.now() - inicio).toBeLessThan(10_000);
-    expect(resultado.isError).toBeFalsy();
+    expect(resultado.isError).toBe(true);
+    expect(JSON.parse(textoDe(resultado)).erro).toBe("padrao_invalido");
   });
 
   it("padrão gigante é rejeitado pelo Zod no servidor (limite 200)", async () => {
