@@ -121,7 +121,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Instalar Semgrep
-        run: pipx install semgrep==1.188.0 || pip install --break-system-packages semgrep==1.188.0
+        run: pipx install semgrep==1.188.0
       - name: Semgrep — varredura SAST (ERROR bloqueia, SARIF)
         run: semgrep scan --config auto --severity ERROR --error --sarif --output semgrep-results.sarif --exclude node_modules --exclude dist --exclude package-lock.json --exclude coverage
       - name: Enviar SARIF do Semgrep
