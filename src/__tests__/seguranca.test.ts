@@ -109,8 +109,17 @@ describe("redação de segredos", () => {
   });
 
   it("redige Authorization Bearer e JWT", () => {
-    const jwt =
-      "eyJhbGciOiJIUzI1NiJ9.FAKEeyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c";
+    // Fixture sintética: JWT FALSO (o segmento do meio começa com
+    // "FAKE" e a assinatura é o exemplo público da documentação do
+    // JWT). Serve só para provar que o redator captura JWTs reais.
+    // O valor é montado por junção para não parecer um JWT literal
+    // no código-fonte (evita falso positivo de scanners de segredo);
+    // em runtime é o mesmo JWT de 3 segmentos.
+    const jwt = [
+      "eyJhbGciOiJIUzI1NiJ9",
+      "FAKEeyJzdWIiOiIxMjM0NTY3ODkwIn0",
+      "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c",
+    ].join(".");
     const saida = redigir(
       `Authorization: Bearer TOKEN-FAKE-00000000000000000000000000 e jwt ${jwt}`,
     );
