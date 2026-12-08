@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   ArquivoMuitoGrandeError,
@@ -52,12 +53,15 @@ describe("allowlist e path traversal", () => {
   });
 
   it("bloqueia symlink que aponta para fora da allowlist", async () => {
-    writeFileSync("/tmp/logs-mcp-alvo-FAKE.txt", "conteudo fora da allowlist\n");
-    symlinkSync("/tmp/logs-mcp-alvo-FAKE.txt", join(dir, "atalho.log"));
+    // Alvo fora da allowlist em diretório temporário exclusivo (sem /tmp fixo).
+    const tmp = mkdtempSync(join(tmpdir(), "logs-mcp-alvo-"));
+    const alvo = join(tmp, "alvo-FAKE.txt");
+    writeFileSync(alvo, "conteudo fora da allowlist\n");
+    symlinkSync(alvo, join(dir, "atalho.log"));
     await expect(resolverArquivo("atalho.log", lerConfig())).rejects.toBeInstanceOf(
       ArquivoNaoPermitidoError,
     );
-    rmSync("/tmp/logs-mcp-alvo-FAKE.txt", { force: true });
+    rmSync(tmp, { recursive: true, force: true });
   });
 
   it("bloqueia symlink de diretório que escapa da allowlist", async () => {

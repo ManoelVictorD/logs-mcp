@@ -61,6 +61,77 @@ export const buscarLogsOutputSchema = {
 
 const MAX_LINHAS_BUSCA = 100_000;
 
+/**
+ * Detecta quantificador aninhado (ex.: `(a+)+`, `(a*)*`, `a**`) — o
+ * padrão clássico de ReDoS. Percorre o padrão com uma pilha: cada grupo
+ * lembra se o conteúdo termina com quantificador; um quantificador
+ * logo após outro quantificador, ou após um grupo que termina com
+ * quantificador, é rejeitado. Classes `[...]` e escapes são tratados
+ * como átomos simples. Padrões comuns (`\d+`, `(a|b)+`, `[a+]+`) passam.
+ */
+export function padraoTemQuantificadorAninhado(padrao: string): boolean {
+  const pilha: boolean[] = [];
+  let terminaComQuantificador: boolean = false;
+  let i = 0;
+  while (i < padrao.length) {
+    const c = padrao[i];
+    if (c === "\\") {
+      // Escape: próximo caractere é literal.
+      i += 2;
+      terminaComQuantificador = false;
+      continue;
+    }
+    if (c === "[") {
+      // Classe: pula até o `]` (com `]` literal logo após `[` ou `[^`).
+      i += 1;
+      if (padrao[i] === "^") i += 1;
+      if (padrao[i] === "]") i += 1;
+      while (i < padrao.length && padrao[i] !== "]") i += 1;
+      i += 1;
+      terminaComQuantificador = false;
+      continue;
+    }
+    if (c === "(") {
+      pilha.push(terminaComQuantificador);
+      terminaComQuantificador = false;
+      i += 1;
+      continue;
+    }
+    if (c === ")") {
+      // O grupo como átomo termina com quantificador se o conteúdo terminava.
+      const grupoTerminaComQuantificador: boolean = terminaComQuantificador;
+      pilha.pop();
+      terminaComQuantificador = grupoTerminaComQuantificador;
+      i += 1;
+      continue;
+    }
+    if (c === "+" || c === "*" || c === "?") {
+      if (terminaComQuantificador) return true;
+      terminaComQuantificador = true;
+      i += 1;
+      continue;
+    }
+    if (c === "{") {
+      // Quantificador {n}, {n,} ou {n,m} — só se o próximo char for dígito ou vírgula.
+      const proximo = padrao[i + 1];
+      if (proximo !== undefined && /[0-9,]/.test(proximo)) {
+        if (terminaComQuantificador) return true;
+        terminaComQuantificador = true;
+        while (i < padrao.length && padrao[i] !== "}") i += 1;
+        i += 1;
+        continue;
+      }
+      terminaComQuantificador = false;
+      i += 1;
+      continue;
+    }
+    // Qualquer outro átomo (|, ., ^, $, letra...) reinicia a sequência.
+    terminaComQuantificador = false;
+    i += 1;
+  }
+  return false;
+}
+
 function casaNivel(evento: EventoLog, nivel: Nivel | undefined): boolean {
   if (nivel === undefined) return true;
   return evento.nivel === nivel;
@@ -103,6 +174,14 @@ export async function buscarLogs(args: {
   let testePadrao: ((texto: string) => boolean) | undefined;
   if (args.padrao !== undefined) {
     if (args.regex === true) {
+      // ReDoS: quantificador aninhado (ex.: `(a+)+`) é rejeitado antes
+      // de compilar — falha fechada, nunca compila padrão perigoso.
+      if (padraoTemQuantificadorAninhado(args.padrao)) {
+        return errorResult(
+          "padrao_invalido",
+          "A expressão regular tem quantificador aninhado (risco de ReDoS) e foi rejeitada.",
+        );
+      }
       let re: RegExp;
       try {
         re = new RegExp(args.padrao, "i");

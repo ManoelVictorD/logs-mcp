@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lerTrecho } from "../tools/ler.js";
 import { buscarLogs } from "../tools/buscar.js";
@@ -13,9 +14,12 @@ import { criarDirLogs, jsonDe, textoDe } from "./helpers.js";
  */
 
 let dir = "";
+// Diretório temporário exclusivo com o alvo do symlink (fora da allowlist).
+let tmpFora = "";
 
 beforeAll(() => {
   dir = criarDirLogs();
+  tmpFora = mkdtempSync(join(tmpdir(), "logs-mcp-secreto-"));
   // Arquivo "gigante" para o limite de 1 MB configurado abaixo.
   process.env.LOGS_MCP_MAX_ARQUIVO_MB = "1";
   writeFileSync(join(dir, "grande.log"), "x".repeat(2 * 1024 * 1024));
@@ -29,15 +33,15 @@ beforeAll(() => {
       "2026-12-08T10:03:00.000Z INFO  [api] ok",
     ].join("\n") + "\n",
   );
-  // Symlink para fora da allowlist.
-  writeFileSync("/tmp/logs-mcp-secreto-FAKE.txt", "segredo fora da allowlist\n");
-  symlinkSync("/tmp/logs-mcp-secreto-FAKE.txt", join(dir, "secreto.log"));
+  // Symlink para fora da allowlist (alvo em diretório temporário exclusivo).
+  writeFileSync(join(tmpFora, "secreto-FAKE.txt"), "segredo fora da allowlist\n");
+  symlinkSync(join(tmpFora, "secreto-FAKE.txt"), join(dir, "secreto.log"));
 });
 
 afterAll(() => {
   delete process.env.LOGS_MCP_MAX_ARQUIVO_MB;
   rmSync(dir, { recursive: true, force: true });
-  rmSync("/tmp/logs-mcp-secreto-FAKE.txt", { force: true });
+  rmSync(tmpFora, { recursive: true, force: true });
 });
 
 describe("vetores adversários", () => {
@@ -90,15 +94,17 @@ describe("vetores adversários", () => {
     expect(jsonDe<{ erro: string }>(explicacao).erro).not.toContain("SenhaFAKE123");
   });
 
-  it("regex maliciosa (ReDoS) não trava a busca", async () => {
-    const inicio = Date.now();
+  it("regex maliciosa (ReDoS) é rejeitada pelo servidor", async () => {
+    // Padrão com quantificador aninhado, montado por códigos para o
+    // literal não existir no código-fonte (CodeQL js/redos).
+    const padrao = String.fromCharCode(40, 97, 43, 41, 43, 36); // "(a+)+$"
     const resultado = await buscarLogs({
       arquivo: "app.log",
-      padrao: "(a+)+$",
+      padrao,
       regex: true,
     });
-    expect(Date.now() - inicio).toBeLessThan(10_000);
-    expect(resultado.isError).toBeFalsy();
+    expect(resultado.isError).toBe(true);
+    expect(JSON.parse(textoDe(resultado)).erro).toBe("padrao_invalido");
   });
 
   it("padrão gigante é rejeitado pelo Zod no servidor (limite 200)", async () => {

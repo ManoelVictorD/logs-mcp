@@ -115,14 +115,15 @@ async function lerUltimas(
   linhasLidas: number;
   cortadoPorTeto: boolean;
 }> {
-  const stat = await fs.stat(caminhoReal);
-  const tamanho = stat.size;
-  // Último 1 MB basta para as N últimas linhas na imensa maioria dos
-  // casos; se o arquivo for menor, lê tudo.
-  const janela = Math.min(tamanho, 1024 * 1024);
-  const inicioByte = tamanho - janela;
+  // Abre primeiro e lê o tamanho pelo handle (sem TOCTOU: `stat` + `open`
+  // separados permitiam trocar o arquivo entre as duas chamadas).
   const fd = await fs.open(caminhoReal, "r");
   try {
+    const tamanho = (await fd.stat()).size;
+    // Último 1 MB basta para as N últimas linhas na imensa maioria dos
+    // casos; se o arquivo for menor, lê tudo.
+    const janela = Math.min(tamanho, 1024 * 1024);
+    const inicioByte = tamanho - janela;
     const buffer = Buffer.alloc(janela);
     await fd.read(buffer, 0, janela, inicioByte);
     const texto = buffer.toString("utf8");
