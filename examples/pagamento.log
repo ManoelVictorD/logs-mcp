@@ -1,0 +1,18 @@
+# LOG SINTÉTICO — exemplo do logs-mcp. Todos os eventos, nomes, IDs,
+# CPFs, e-mails e segredos abaixo são INVENTADOS para demonstração.
+# Nenhum dado real, nenhum sistema real, nenhuma credencial válida.
+# Os "segredos" aqui são FALSOS (marcados FAKE/EXEMPLO) para demonstrar
+# a redação: a saída das tools NUNCA deve conter esses valores.
+2026-12-08T02:01:01.000Z INFO  [pagamento] cobrança Pix criada: txid=TXID-EXEMPLO-0001 valor=129.90 (req-9f31c4)
+2026-12-08T02:01:02.500Z INFO  [pagamento] QR Code gerado para a cobrança TXID-EXEMPLO-0001 (req-9f31c4)
+2026-12-08T02:01:03.200Z WARN  [pagamento] PSP demorando: cobrança TXID-EXEMPLO-0001 sem confirmação há 45s (req-9f31c4)
+2026-12-08T02:01:04.800Z ERROR [pagamento] Pix timeout: tempo esgotado aguardando confirmação do PSP para TXID-EXEMPLO-0001 (req-9f31c4)
+2026-12-08T02:01:05.100Z INFO  [pagamento] cliente 111.222.333-44 consultou o status da cobrança (req-9f31c4)
+2026-12-08T02:01:06.400Z INFO  [pagamento] cobrança Pix criada: txid=TXID-EXEMPLO-0002 valor=59.90 (req-8c02f7)
+2026-12-08T02:01:07.900Z INFO  [pagamento] Pix confirmado: TXID-EXEMPLO-0002 recebido em 12s (req-8c02f7)
+2026-12-08T02:01:08.300Z ERROR [pagamento] gateway recusou o cartão: card declined, código 51, pedido ped-2026-0002 (req-4e77a1)
+2026-12-08T02:01:09.000Z INFO  [pagamento] tentativa de cobrança registrada com api_key=sk-FAKE-EXEMPLO-0000000000000000 (req-4e77a1)
+2026-12-08T02:01:10.200Z WARN  [pagamento] Authorization: Bearer TOKEN-FAKE-EXEMPLO-00000000000000000000000000 expirado ao consultar o PSP (req-4e77a1)
+2026-12-08T02:01:11.600Z INFO  [pagamento] e-mail de confirmação enviado para cliente-falso-000@exemplo.com (req-8c02f7)
+2026-12-08T02:01:12.000Z ERROR [pagamento] chave Pix inválida informada pelo cliente: 999.888.777-66 (req-6b19d3)
+2026-12-08T02:01:13.500Z INFO  [pagamento] cobrança Pix criada: txid=TXID-EXEMPLO-0003 valor=249.00 (req-6b19d3)

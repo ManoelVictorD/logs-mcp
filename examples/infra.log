@@ -1,0 +1,14 @@
+# LOG SINTÉTICO — exemplo do logs-mcp. Todos os eventos, nomes e dados
+# abaixo são INVENTADOS para demonstração. Nenhum dado real.
+Dec  8 02:02:01 servidor-exemplo systemd[1]: Started Aplicação de exemplo.
+Dec  8 02:02:02 servidor-exemplo kernel: [12345.678901] memória disponível: 512 MB
+Dec  8 02:02:03 servidor-exemplo app[101]: WARN disco em 82%: /var/log com 41 GB de 50 GB
+Dec  8 02:02:04 servidor-exemplo app[101]: ERROR NF-e rejeição SEFAZ: cStat 999, CST inválido na nota 000.000.123
+Dec  8 02:02:05 servidor-exemplo app[101]: ERROR     at validarNota (nota.js:42:10)
+Dec  8 02:02:06 servidor-exemplo app[101]: WARN certificado digital vence em 9 dias: e-CNPJ de exemplo
+Dec  8 02:02:07 servidor-exemplo app[101]: INFO backup diário concluído em 4m12s
+Dec  8 02:02:08 servidor-exemplo app[101]: ERROR JavaScript heap out of memory ao gerar o relatório mensal
+Dec  8 02:02:09 servidor-exemplo app[101]: INFO processo reiniciado pelo gerenciador (tentativa 1 de 3)
+Dec  8 02:02:10 servidor-exemplo app[101]: INFO servidor no ar novamente após 8s
+08/12/2026 02:02:11 INFO  [infra] verificação de integridade: 3 serviços OK, 0 com falha
+08/12/2026 02:02:12 WARN  [infra] latência alta para o provedor de e-mail: 2400ms

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>logs-mcp — relatório de exemplo</title>
+<style>
+  body { background: #F4F1EA; color: #1f2937; font-family: system-ui, sans-serif; margin: 0; padding: 2rem; }
+  .cartao { background: #fffdf8; border: 1px solid #d8d2c4; border-left: 6px solid #047857; border-radius: 10px; padding: 1.5rem; max-width: 860px; margin: 0 auto 1.5rem; }
+  h1 { color: #047857; margin: 0 0 .25rem; }
+  h2 { color: #047857; margin-top: 0; }
+  .sub { color: #6b7280; }
+  .etiqueta { display: inline-block; background: #EA580C; color: #fff; border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #e5e0d3; }
+  th { color: #047857; }
+  code, pre { background: #ece7d9; border-radius: 6px; }
+  pre { padding: 1rem; overflow-x: auto; white-space: pre-wrap; }
+  .rodape { text-align: center; color: #6b7280; font-size: .85rem; }
+</style>
+</head>
+<body>
+  <div class="cartao">
+    <h1>logs-mcp — relatório de exemplo</h1>
+    <p class="sub">Resumo gerado pela ferramenta <code>resumir_logs</code> sobre os logs sintéticos de <code>examples/</code>. Nenhum dado real.</p>
+    <p><span class="etiqueta">10 tipos de erro</span></p>
+    <h2>Contagens por nível</h2>
+    <table><tr><th>Nível</th><th>Eventos</th></tr>
+    <tr><td>ERROR</td><td>13</td></tr>
+    <tr><td>WARN</td><td>8</td></tr>
+    <tr><td>INFO</td><td>21</td></tr>
+    <tr><td>DEBUG</td><td>0</td></tr>
+    <tr><td>TRACE</td><td>0</td></tr>
+    <tr><td>DESCONHECIDO</td><td>12</td></tr>
+    </table>
+    <h2>Erros mais frequentes</h2>
+    <table><tr><th>Ocorrências</th><th>Erro (normalizado)</th></tr>
+    <tr><td>1</td><td><code>{n}-{n}-08T02:{n}:{n}.900Z ERROR [api] ECONNREFUSED: connect ECONNREFUSED {ip} ao consultar o banco (req-9f31c4)</code></td></tr>
+    <tr><td>1</td><td><code>{n}-{n}-08T02:{n}:{n}.901Z ERROR [api] at TCPConnectWrap.afterConnect [as oncomplete] (node:net:{n}:{n})</code></td></tr>
+    <tr><td>1</td><td><code>{n}-{n}-08T02:{n}:{n}.902Z ERROR [api] at TCPConnectWrap.callbackTrampoline (node:internal{caminho}:{n}:{n})</code></td></tr>
+    <tr><td>1</td><td><code>{n}-{n}-08T02:{n}:{n}.210Z ERROR [api] Timeout de 5000ms excedido ao chamar o serviço de frete (req-3d88e2)</code></td></tr>
+    <tr><td>1</td><td><code>falha ao validar o token do cliente</code></td></tr>
+    <tr><td>1</td><td><code>{n}-{n}-08T02:{n}:{n}.900Z ERROR [api] ECONNREFUSED: connect ECONNREFUSED {ip} ao consultar o banco (req-55aa10)</code></td></tr>
+    <tr><td>1</td><td><code>{n}-{n}-08T02:{n}:{n}.400Z ERROR [api] GET {caminho} {n} 812ms (req-9f31c4)</code></td></tr>
+    <tr><td>1</td><td><code>Dec {n} {n}:{n}:{n} servidor-exemplo app[{n}]: ERROR NF-e rejeição SEFAZ: cStat {n}, CST inválido na nota {n}.{n}.{n}</code></td></tr>
+    <tr><td>1</td><td><code>Dec {n} {n}:{n}:{n} servidor-exemplo app[{n}]: ERROR at validarNota (nota.js:{n}:{n})</code></td></tr>
+    <tr><td>1</td><td><code>Dec {n} {n}:{n}:{n} servidor-exemplo app[{n}]: ERROR JavaScript heap out of memory ao gerar o relatório mensal</code></td></tr>
+    </table>
+  </div>
+  <div class="cartao" style="border-left-color:#EA580C">
+    <h2>Explicação em linguagem simples</h2>
+    <p><strong>Timeout no Pix (PSP)</strong> · Pagamento / Pix · 🇧🇷 padrão brasileiro</p>
+    <p>A cobrança Pix não foi concluída a tempo: ou o QR Code expirou antes do pagamento, ou o provedor de pagamento (PSP) não respondeu dentro do prazo. O dinheiro NÃO saiu da conta do pagador por causa desse erro — a cobrança ficou pendente ou expirou.</p>
+    <h2>Próximos passos</h2>
+    <ul><li>Confira no painel do PSP se a cobrança existe e qual o status dela (criada, expirada, paga).</li><li>Gere um novo QR Code e teste o pagamento com valor de R$ 0,01 em ambiente de homologação.</li><li>Verifique a chave Pix cadastrada e o prazo de expiração configurado.</li><li>Se o PSP estava fora do ar, registre o horário e avise o time de suporte do provedor.</li></ul>
+  </div>
+  <p class="rodape">logs-mcp 1.0.0 · gerado por <code>npm run demo</code> · logs sintéticos, sem dados reais</p>
+</body>
+</html>

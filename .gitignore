@@ -1,0 +1,32 @@
+# .gitignore — logs-mcp
+
+# Dependências
+node_modules/
+
+# Build
+dist/
+
+# Testes / cobertura
+coverage/
+.nyc_output/
+
+# Ambiente (não há segredo no projeto, mas o .env nunca é commitado por regra)
+.env
+.env.local
+.env.*.local
+
+# Logs (nunca commitar log real — só os exemplos sintéticos em examples/)
+*.log
+!examples/*.log
+npm-debug.log*
+
+# Demonstração (o relatório é gerado por `npm run demo`)
+demo/relatorio-exemplo.html
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!examples/vscode/mcp.json
+*.swp

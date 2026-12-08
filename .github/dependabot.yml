@@ -1,0 +1,34 @@
+# Dependabot — atualizações automáticas de dependências npm e Actions.
+# Segundas-feiras, no máximo 5 PRs abertos por ecossistema.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    labels:
+      - dependencies
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    # Grupo codeql-action: init, analyze e upload-sarif DEVEM atualizar
+    # juntos — o CodeQL exige a mesma versão em todos os steps. Sem o
+    # grupo, o Dependabot atualiza só o init e o job CodeQL falha com
+    # "Loaded a configuration file for version 'X', but running version
+    # 'Y'" (run de PR 47821763928, 2026-12-07).
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"

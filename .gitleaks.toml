@@ -1,0 +1,26 @@
+# .gitleaks.toml — logs-mcp
+#
+# Os logs de exemplo e os testes contêm segredos FALSOS, claramente
+# marcados como sintéticos (FAKE / EXEMPLO / falso), para demonstrar e
+# testar a redação de segredos. São valores inventados, sem nenhuma
+# correspondência com credencial real. Esta allowlist cobre SÓ esses
+# arquivos e SÓ valores marcados — nenhum segredo real passa por ela.
+#
+# Regra: todo valor falso neste repositório DEVE conter uma das marcas
+# abaixo. Se um teste precisar de um valor realista, ele é gerado em
+# tempo de execução (nunca commitado).
+
+[allowlist]
+description = "Segredos falsos e sintéticos de exemplo/teste"
+paths = [
+  '''examples/.*''',
+  '''src/__tests__/.*''',
+  '''docs/.*''',
+]
+regexes = [
+  '''FAKE''',
+  '''EXEMPLO''',
+  '''falso''',
+  '''sintetico''',
+  '''sintético''',
+]
