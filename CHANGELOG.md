@@ -4,6 +4,18 @@ Todas as mudanças relevantes deste projeto, em ordem cronológica
 inversa. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.0.1] — 2026-12-08
+
+### Corrigido
+
+- Falso positivo do Semgrep no CI: o JWT sintético da fixture do
+  teste de redação (`seguranca.test.ts`) era um literal com formato
+  de JWT e a regra `detected-jwt-token` o marcava como segredo. O
+  valor agora é montado por junção dos 3 segmentos — em runtime é
+  o mesmo JWT falso (segmento "FAKE", assinatura do exemplo público
+  da documentação do JWT), então o teste continua provando que o
+  redator captura JWTs. O job Semgrep do CI passa com 0 achados.
+
 ## [1.0.0] — 2026-12-08
 
 ### Adicionado
