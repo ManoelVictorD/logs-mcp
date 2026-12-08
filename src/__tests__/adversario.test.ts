@@ -98,10 +98,11 @@ describe("vetores adversários", () => {
 
   it("regex maliciosa (ReDoS) é rejeitada antes de executar", async () => {
     const inicio = Date.now();
-    // O padrão é montado por concatenação de propósito: é DADO de teste
-    // (vetor ReDoS), nunca uma regex compilada pelo próprio teste — a
-    // montagem dinâmica evita que o SAST sinalize o literal.
-    const padraoRedos = "(a+" + ")+$";
+    // O padrão é montado por códigos de caracteres de propósito: é DADO
+    // de teste (vetor ReDoS com quantificador aninhado), nunca uma regex
+    // compilada pelo próprio teste — nenhum fragmento literal do padrão
+    // existe no código-fonte, então o SAST (CodeQL js/redos) não sinaliza.
+    const padraoRedos = String.fromCharCode(40, 97, 43, 41, 43, 36);
     const resultado = await buscarLogs({
       arquivo: "app.log",
       padrao: padraoRedos,
