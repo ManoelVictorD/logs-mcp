@@ -416,6 +416,40 @@ export function limitarResposta(
   };
 }
 
+/**
+ * Limitador de taxa por tool (M2): no máximo `maxPorMinuto` chamadas
+ * por tool numa janela deslizante de 60 s. O estado vive em memória
+ * (o servidor é local e de processo único — não há nada para
+ * distribuir). Quando o limite estoura, o chamador devolve o erro
+ * `muitas_requisicoes` e não executa a tool. `limpar()` existe para
+ * os testes.
+ */
+export function criarLimitadorPorTool(maxPorMinuto: number): {
+  permitir: (tool: string) => boolean;
+  limpar: () => void;
+} {
+  const chamadas = new Map<string, number[]>();
+  const JANELA_MS = 60_000;
+  return {
+    permitir(tool: string): boolean {
+      const agora = Date.now();
+      const recentes = (chamadas.get(tool) ?? []).filter(
+        (t) => agora - t < JANELA_MS,
+      );
+      if (recentes.length >= maxPorMinuto) {
+        chamadas.set(tool, recentes);
+        return false;
+      }
+      recentes.push(agora);
+      chamadas.set(tool, recentes);
+      return true;
+    },
+    limpar(): void {
+      chamadas.clear();
+    },
+  };
+}
+
 /** Executa uma promessa com timeout; estoura `TimeoutError` ao expirar. */
 export class TimeoutError extends Error {
   constructor() {

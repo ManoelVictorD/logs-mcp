@@ -1,5 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { SERVER_NAME, VERSION } from "./version.js";
+import { criarLimitadorPorTool } from "./seguranca.js";
+import { errorResult } from "./results.js";
 import { buscarLogs, buscarLogsInputSchema, buscarLogsOutputSchema } from "./tools/buscar.js";
 import { explicarErro, explicarErroInputSchema, explicarErroOutputSchema } from "./tools/explicar.js";
 import { lerTrecho, lerTrechoInputSchema, lerTrechoOutputSchema } from "./tools/ler.js";
@@ -37,6 +40,29 @@ const READ_ONLY = {
   openWorldHint: false,
 } as const;
 
+/**
+ * Limite por tool (M2): 120 chamadas/minuto por tool, janela
+ * deslizante de 60 s. Acima disso a tool nem executa — devolve o
+ * erro `muitas_requisicoes`. Protege o servidor de um cliente em
+ * loop (ou malicioso) sem travar o uso normal.
+ */
+const limitadorPorTool = criarLimitadorPorTool(120);
+
+function comLimite<A extends Record<string, unknown>>(
+  nome: string,
+  fn: (args: A) => Promise<CallToolResult>,
+): (args: A) => Promise<CallToolResult> {
+  return async (args: A) => {
+    if (!limitadorPorTool.permitir(nome)) {
+      return errorResult(
+        "muitas_requisicoes",
+        "Muitas chamadas a esta tool em pouco tempo. Aguarde alguns segundos e tente novamente.",
+      );
+    }
+    return fn(args);
+  };
+}
+
 export function createServer(): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: VERSION },
@@ -53,7 +79,7 @@ export function createServer(): McpServer {
       outputSchema: listarLogsOutputSchema,
       annotations: READ_ONLY,
     },
-    () => listarLogs(),
+    comLimite("listar_logs", () => listarLogs()),
   );
 
   server.registerTool(
@@ -66,7 +92,7 @@ export function createServer(): McpServer {
       outputSchema: lerTrechoOutputSchema,
       annotations: READ_ONLY,
     },
-    (args) => lerTrecho(args),
+    comLimite("ler_trecho", (args) => lerTrecho(args)),
   );
 
   server.registerTool(
@@ -79,7 +105,7 @@ export function createServer(): McpServer {
       outputSchema: buscarLogsOutputSchema,
       annotations: READ_ONLY,
     },
-    (args) => buscarLogs(args),
+    comLimite("buscar_logs", (args) => buscarLogs(args)),
   );
 
   server.registerTool(
@@ -92,7 +118,7 @@ export function createServer(): McpServer {
       outputSchema: resumirLogsOutputSchema,
       annotations: READ_ONLY,
     },
-    (args) => resumirLogs(args),
+    comLimite("resumir_logs", (args) => resumirLogs(args)),
   );
 
   server.registerTool(
@@ -105,7 +131,7 @@ export function createServer(): McpServer {
       outputSchema: explicarErroOutputSchema,
       annotations: READ_ONLY,
     },
-    (args) => explicarErro(args),
+    comLimite("explicar_erro", (args) => explicarErro(args)),
   );
 
   server.registerTool(
@@ -118,7 +144,7 @@ export function createServer(): McpServer {
       outputSchema: rastrearIdOutputSchema,
       annotations: READ_ONLY,
     },
-    (args) => rastrearId(args),
+    comLimite("rastrear_id", (args) => rastrearId(args)),
   );
 
   return server;

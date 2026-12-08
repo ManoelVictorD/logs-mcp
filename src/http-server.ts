@@ -27,7 +27,46 @@ const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
 const MAX_CORPO_BYTES = 1024 * 1024;
 
+/**
+ * Headers de segurança (A7) em TODA resposta, inclusive erros: sem
+ * sniffing de tipo, sem embed em frame, sem referrer e sem cache.
+ * Não há CORS de propósito (fail-closed): nenhum site pode ler as
+ * respostas deste servidor — e a checagem de Origin abaixo impede
+ * que um site malicioso use o navegador da vítima para chamar as
+ * tools (proteção contra DNS rebinding, como manda a espec. MCP).
+ */
+const HEADERS_SEGURANCA: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "cache-control": "no-store",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+};
+
+/** Origens de navegador aceitas: só o próprio host local. */
+function origemLocal(origem: string | undefined): boolean {
+  if (origem === undefined) return true; // sem Origin: não é navegador
+  try {
+    const url = new URL(origem);
+    return (
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "localhost" ||
+      url.hostname === "[::1]"
+    );
+  } catch {
+    return false;
+  }
+}
+
 const server = createHttpServer((req, res) => {
+  for (const [nome, valor] of Object.entries(HEADERS_SEGURANCA)) {
+    res.setHeader(nome, valor);
+  }
+  if (!origemLocal(req.headers.origin)) {
+    res.writeHead(403, { "content-type": "application/json" });
+    res.end(JSON.stringify({ erro: "origem_nao_permitida" }));
+    return;
+  }
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
   if (url.pathname === "/health" && req.method === "GET") {
     res.writeHead(200, { "content-type": "application/json" });

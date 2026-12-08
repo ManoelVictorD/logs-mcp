@@ -122,7 +122,18 @@ nunca o usa para decidir o próprio comportamento.
   - Leitura por streaming — o arquivo nunca vai inteiro para a
     memória; o resumo agrega em memória constante.
   - Regex validada antes de usar; regex inválida é erro claro.
-  - Teste adversário com regex `(a+)+$` (ReDoS): concluída em < 10 s.
+    Regex com quantificador aninhado (ex.: `(a+)+`) é rejeitada
+    antes de compilar (`padraoTemQuantificadorAninhado`, executor
+    de segurança, 2026-12-08) — é a forma clássica de ReDoS; o
+    teste adversário espera a rejeição com `padrao_invalido`.
+  - Limite por tool (M2, 2026-12-08): 120 chamadas/minuto por tool
+    (janela deslizante de 60 s) — acima disso a tool devolve
+    `muitas_requisicoes` sem executar.
+  - Teto de resposta aplicado no canal de texto de TODA tool
+    (`okResult`, M3, 2026-12-08): acima de 100.000 caracteres o
+    texto é cortado com aviso; o `structuredContent` segue completo.
+  - Teste adversário com regex `(a+)+$` (ReDoS): rejeitada em < 10 s
+    com `padrao_invalido` (2026-12-08; antes o teste só media o tempo).
 
 ### T5 — Escrita ou execução a partir do log
 
@@ -153,6 +164,13 @@ nunca o usa para decidir o próprio comportamento.
     explícito.
   - Corpo ≤ 1 MB, timeout de 30 s, rotas desconhecidas com 404 e
     erro genérico.
+  - Headers de segurança em TODA resposta (2026-12-08): nosniff,
+    frame DENY, no-referrer, no-store, CSP `default-src 'none'`.
+  - Checagem de Origin (2026-12-08): requisição de navegador com
+    Origin fora de 127.0.0.1/localhost é recusada com 403
+    (`origem_nao_permitida`) — proteção contra DNS rebinding, como
+    manda a especificação MCP. Sem CORS de propósito (fail-closed):
+    nenhum site pode ler as respostas deste servidor.
   - README e SECURITY.md proíbem expor na internet.
   - **Evolução:** OAuth 2.1 (como manda a especificação MCP) é o
     próximo passo — ver `docs/architecture.md` §5.
@@ -176,6 +194,8 @@ nunca o usa para decidir o próprio comportamento.
 | --------------- | ---------- |
 | Allowlist + anti-traversal (T1) | A01 Broken Access Control |
 | Configuração segura por padrão (loopback, tetos) | A02 Security Misconfiguration |
+| Headers HTTP + checagem de Origin (T7) | A02 Security Misconfiguration |
+| Limite por tool + teto de resposta (T4) | API Top 10:2023 — API4 Unrestricted Resource Consumption |
 | Audit + Trivy + SBOM + SHA pins (T8) | A03 Software Supply Chain Failures |
 | Redação de segredos (T2) | A04 Cryptographic Failures (exposição) |
 | Zod em toda entrada, sem execução de log (T5, T6) | A05 Injection |
