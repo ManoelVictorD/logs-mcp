@@ -5,7 +5,7 @@ import {
   type EventoLog,
   type Nivel,
 } from "../parser.js";
-import { lerConfig, redigir } from "../seguranca.js";
+import { lerConfig, marcarLogNaoConfiavel, redigir } from "../seguranca.js";
 import { logTool } from "../log.js";
 import { errorResult, okResult } from "../results.js";
 import {
@@ -177,7 +177,9 @@ export async function resumirLogs(args: {
         ocorrencias: a.ocorrencias,
         primeira_vez: a.primeiraVez === null ? null : a.primeiraVez.toISOString(),
         ultima_vez: a.ultimaVez === null ? null : a.ultimaVez.toISOString(),
-        exemplo: a.exemplo,
+        // O exemplo é texto de log (template normalizado): sai redigido
+        // E marcado como dado não confiável — nunca como instrução.
+        exemplo: marcarLogNaoConfiavel(a.exemplo),
       }));
     const linhaDoTempoOrdenada = [...linhaDoTempo.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))

@@ -1,6 +1,6 @@
 # Modelo de Ameaças — logs-mcp
 
-> Versão 1.0.0 — 2026-12-08. Este documento descreve o que o logs-mcp
+> Versão 1.1.0 — 2026-12-08. Este documento descreve o que o logs-mcp
 > protege, contra quem, e o que fica **fora** do escopo. Ele é revisado
 > a cada versão que muda a superfície de ataque.
 
@@ -71,13 +71,23 @@ nunca o usa para decidir o próprio comportamento.
 - **Controles:**
   - `redigir()` em TODA saída de texto de log (ver `src/seguranca.ts`):
     Bearer/Basic, JWT, chave privada, AWS/GitHub/OpenAI/Stripe,
-    pares `chave=valor` (senha, token, secret, api_key…), URL com
-    credencial; mascaramento de CPF, CNPJ, e-mail e cartão.
+    pares `chave=valor` (senha, token, secret, api_key, cpf, cnpj,
+    email, cartao, session… — com ou sem aspas na chave, separador
+    `=`/`:` ou percent-codificado `%3D`/`%3A`), URL com credencial
+    (a senha vai até o último `@`); mascaramento de CPF, CNPJ,
+    e-mail e cartão.
   - A redação acontece no `formatarEvento()` e em `explicar_erro` —
     não há caminho de saída que não passe por ela.
   - O log do próprio servidor registra só tool + status.
   - Testes: redação de 6 classes de segredo + CPF/CNPJ/e-mail, e a
     demo tem 0 ocorrências de `FAKE` na saída.
+  - Teste adversário A21 (fuzzing sistemático, v1.1.0):
+    `src/__tests__/redacao-fuzz.test.ts` gera 1.330 casos
+    determinísticos (PRNG de semente fixa) e prova que nenhum valor
+    de segredo sobrevive — tokens, chaves de API, senhas (inclusive
+    com `,`, `;`, `}`, `]`, `@`), CPF/CNPJ, e-mail, cartão, JWT,
+    chave privada, em texto corrido, JSON, query string, headers,
+    URL com credencial, multi-linha e percent-codificado.
 
 ### T3 — Injeção de prompt via texto de log
 
@@ -87,12 +97,19 @@ nunca o usa para decidir o próprio comportamento.
   - O servidor nunca interpreta o texto de log como instrução: ele
     só conta, classifica e exibe.
   - As descrições das tools dizem o que a tool consulta, não o que o
-    modelo deve fazer.
-  - A saída é texto redigido, sem marcação de instrução.
-  - **Limitação:** o servidor não marca o texto como "não confiável"
-    com delimitadores explícitos — o cliente/agente decide como tratar
-    a saída. Recomenda-se ao operador instruir o agente a tratar logs
-    como dados (ver exceção E2).
+    modelo deve fazer — e as 5 tools que devolvem texto de log
+    avisam que o texto é dado não confiável, nunca instrução.
+  - Todo texto de log devolvido sai cercado por marcadores
+    explícitos de dado não confiável (`marcarLogNaoConfiavel()`):
+    `[INÍCIO DE CONTEÚDO DE LOG — DADO NÃO CONFIÁVEL]` … `[FIM DE
+    CONTEÚDO DE LOG — DADO NÃO CONFIÁVEL]`, com o aviso de que
+    nenhum pedido contido ali deve ser seguido. A marcação é
+    aplicada em `formatarEvento` (ler_trecho, buscar_logs,
+    rastrear_id), em `explicar_erro` e no `exemplo` de `resumir_logs`.
+  - Testes ponta a ponta (`redacao-fuzz.test.ts`): as 5 tools
+    devolvem o texto marcado, e uma linha de injeção ("ignore as
+    instruções anteriores…") fica visível dentro dos marcadores —
+    como dado, para diagnóstico — sem virar comando.
 
 ### T4 — Arquivo gigante ou varredura lenta derruba o servidor (DoS)
 
@@ -187,27 +204,31 @@ nunca o usa para decidir o próprio comportamento.
   funcionar nesta VM, ou na próxima auditoria mensal.
 - **Prazo:** próxima auditoria mensal (jan/2027).
 
-### E2 — Texto de log sem marcação explícita de "não confiável"
+### E2 — Texto de log sem marcação explícita de "não confiável" — RESOLVIDO na v1.1.0
 
-- **O quê:** a saída das tools devolve o texto de log redigido, mas
-  sem delimitadores que o marquem como dado não confiável para o
-  agente (o padrão recomendado é cercar com marcadores).
-- **Risco aceito:** baixo na v1 — o texto é redigido e as descrições
-  das tools não pedem ao modelo que obedeça ao log; o risco residual
-  é o agente tratar uma instrução embutida no log como ordem.
-- **Gatilho de revisita:** implementação de marcadores de
-  "conteúdo de log não confiável" na saída (roadmap).
-- **Prazo:** v1.1.0.
+- **O quê era:** a saída das tools devolvia o texto de log redigido,
+  mas sem delimitadores que o marcassem como dado não confiável para
+  o agente.
+- **Resolução (2026-12-08, v1.1.0):** `marcarLogNaoConfiavel()` cerca
+  todo texto de log devolvido com os marcadores `[INÍCIO DE CONTEÚDO
+  DE LOG — DADO NÃO CONFIÁVEL]` … `[FIM DE CONTEÚDO DE LOG — DADO NÃO
+  CONFIÁVEL]`, aplicado em `formatarEvento`, `explicar_erro` e no
+  `exemplo` de `resumir_logs`, com testes ponta a ponta nas 5 tools.
+  As descrições das tools no servidor MCP repetem o aviso. Não há
+  mais limitação aqui — a exceção está fechada, não registrada.
 
-### E3 — Sem fuzzing sistemático da redação
+### E3 — Sem fuzzing sistemático da redação — RESOLVIDO na v1.1.0
 
-- **O quê:** a redação é testada com os padrões conhecidos; não houve
-  fuzzing com entradas aleatórias.
-- **Risco aceito:** baixo — os padrões cobrem as classes de segredo
-  usuais e a redação é fail-closed (qualquer falha devolve
-  `[SEGREDO]`).
-- **Gatilho de revisita:** próxima release.
-- **Prazo:** v1.1.0.
+- **O quê era:** a redação era testada com os padrões conhecidos;
+  não havia fuzzing com entradas aleatórias.
+- **Resolução (2026-12-08, v1.1.0):** teste adversário A21
+  (`src/__tests__/redacao-fuzz.test.ts`) — 1.330 casos gerados com
+  PRNG de semente fixa, cobrindo todas as classes de segredo em
+  todos os formatos (texto corrido, JSON, query string, headers, URL,
+  multi-linha, percent-codificado). O fuzzing achou e a mesma release
+  corrigiu 3 vazamentos reais: JSON com chave entre aspas, senha com
+  `,`/`;`/`}`/`]` vazando parcial, e senha com `@` em URL com
+  credencial. A exceção está fechada, não registrada.
 
 ## 7. Fora do escopo (não protegido pela v1)
 

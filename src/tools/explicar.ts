@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { varrerArquivo } from "../parser.js";
 import { encontrarPadrao } from "../padroes.js";
-import { comTimeout, lerConfig, redigir, resolverArquivo, TimeoutError } from "../seguranca.js";
+import { comTimeout, lerConfig, marcarLogNaoConfiavel, redigir, resolverArquivo, TimeoutError } from "../seguranca.js";
 import { logTool } from "../log.js";
 import { errorResult, okResult } from "../results.js";
 import { anoPadrao, erroDeAcesso, paraCadaEvento, resolverAlvo } from "./comum.js";
@@ -135,7 +135,9 @@ export async function explicarErro(args: {
     const padrao = encontrarPadrao(textoRedigido);
     logTool("explicar_erro", "ok");
     return okResult({
-      erro: textoRedigido,
+      // O trecho do erro é texto de log: sai redigido E marcado como
+      // dado não confiável — nunca como instrução.
+      erro: marcarLogNaoConfiavel(textoRedigido),
       arquivo: arquivoRetorno,
       linha: linhaRetorno,
       padrao: {

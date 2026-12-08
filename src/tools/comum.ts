@@ -21,6 +21,7 @@ import {
   ArquivoNaoPermitidoError,
   lerConfig,
   listarArquivosPermitidos,
+  marcarLogNaoConfiavel,
   redigir,
   resolverArquivo,
   type ConfigSeguranca,
@@ -150,7 +151,7 @@ export async function resolverAlvo(
   return saida;
 }
 
-/** Formata um evento para a saída (sempre redigido). */
+/** Formata um evento para a saída (sempre redigido e marcado como dado não confiável). */
 export function formatarEvento(evento: EventoLog): {
   linha: number;
   nivel: string;
@@ -161,6 +162,6 @@ export function formatarEvento(evento: EventoLog): {
     linha: evento.linha,
     nivel: evento.nivel,
     instante: evento.instante === null ? null : evento.instante.toISOString(),
-    texto: redigir(evento.texto).slice(0, 4000),
+    texto: marcarLogNaoConfiavel(redigir(evento.texto).slice(0, 4000)),
   };
 }

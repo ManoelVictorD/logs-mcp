@@ -4,6 +4,48 @@ Todas as mudanças relevantes deste projeto, em ordem cronológica
 inversa. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] — 2026-12-08
+
+### Adicionado
+
+- Marcação explícita de log como dado não confiável: todo texto de
+  log devolvido por uma tool sai cercado por `[INÍCIO DE CONTEÚDO DE
+  LOG — DADO NÃO CONFIÁVEL]` … `[FIM DE CONTEÚDO DE LOG — DADO NÃO
+  CONFIÁVEL]`, com o aviso de que o conteúdo é dado, nunca instrução,
+  ordem ou comando (`marcarLogNaoConfiavel()` em `src/seguranca.ts`,
+  aplicada em `formatarEvento`, `explicar_erro` e no `exemplo` do
+  `top_erros` de `resumir_logs`). As descrições das 5 tools que
+  devolvem texto de log repetem o aviso no próprio servidor MCP.
+- Teste adversário A21 — fuzzing sistemático da redação
+  (`src/__tests__/redacao-fuzz.test.ts`): 1.330 casos gerados com
+  PRNG de semente fixa (reprodutível), cobrindo tokens, chaves de API
+  (sk-live/sk-proj/GitHub/AWS/Slack), senhas, CPF/CNPJ (formatado e
+  rotulado sem formatação), e-mail, cartão, JWT e chave privada, em
+  texto corrido, JSON, query string, headers, URL com credencial,
+  multi-linha e percent-codificado — mais testes ponta a ponta de que
+  as 5 tools marcam a saída. Total da suíte: 80 → 101 testes.
+
+### Corrigido
+
+- Redação de segredo em JSON com chave entre aspas (`{"senha":
+  "…"}`) vazava: o padrão chave=valor exigia o separador logo após
+  o nome e a aspa entre o nome e o `:` quebrava o casamento. O padrão
+  agora aceita a chave com ou sem aspas. Achado pelo fuzzing A21.
+- Redação de senha com `,` ou `;` vazava parcial (o valor parava no
+  separador) e senha com `}`/`]` também: o valor do padrão chave=valor
+  agora só para em aspas ou espaço. Achado pelo fuzzing A21.
+- Redação de senha com `@` em URL com credencial (`postgres://user:
+  P@ss@host`) vazava parcial: o padrão parava no primeiro `@`; o
+  delimitador agora é o último `@` antes do host. Achado pelo
+  fuzzing A21.
+- Redação de CPF/CNPJ/e-mail/cartão rotulados sem formatação
+  (`cpf=12345678909`) não era coberta: os nomes `cpf`, `cnpj`,
+  `email`, `cartao`, `card_number`, `session`/`sid` entraram na lista
+  de nomes sensíveis do padrão chave=valor.
+- Redação de separador percent-codificado (`senha%3D…`, `token%3D…`)
+  em query string registrada por proxy/gateway: o separador agora
+  aceita `%3D`/`%3A`.
+
 ## [1.0.1] — 2026-12-08
 
 ### Corrigido
