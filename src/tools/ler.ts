@@ -115,8 +115,9 @@ async function lerUltimas(
   linhasLidas: number;
   cortadoPorTeto: boolean;
 }> {
-  // Abre primeiro e lê o tamanho pelo handle (sem TOCTOU: `stat` + `open`
-  // separados permitiam trocar o arquivo entre as duas chamadas).
+  // Abre o arquivo PRIMEIRO e lê o tamanho do descritor já aberto
+  // (fd.stat): um fs.stat antes do open é TOCTOU — o arquivo poderia
+  // ser trocado entre a checagem e a leitura (CodeQL file-system-race).
   const fd = await fs.open(caminhoReal, "r");
   try {
     const tamanho = (await fd.stat()).size;

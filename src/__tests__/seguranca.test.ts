@@ -53,15 +53,17 @@ describe("allowlist e path traversal", () => {
   });
 
   it("bloqueia symlink que aponta para fora da allowlist", async () => {
-    // Alvo fora da allowlist em diretório temporário exclusivo (sem /tmp fixo).
-    const tmp = mkdtempSync(join(tmpdir(), "logs-mcp-alvo-"));
-    const alvo = join(tmp, "alvo-FAKE.txt");
+    // Alvo fora da allowlist num diretório temporário exclusivo
+    // (mkdtemp): nunca caminho fixo e previsível em /tmp — o CodeQL
+    // (insecure-temporary-file) sinaliza escrita em caminho fixo.
+    const fora = mkdtempSync(join(tmpdir(), "logs-mcp-alvo-"));
+    const alvo = join(fora, "alvo.txt");
     writeFileSync(alvo, "conteudo fora da allowlist\n");
     symlinkSync(alvo, join(dir, "atalho.log"));
     await expect(resolverArquivo("atalho.log", lerConfig())).rejects.toBeInstanceOf(
       ArquivoNaoPermitidoError,
     );
-    rmSync(tmp, { recursive: true, force: true });
+    rmSync(fora, { recursive: true, force: true });
   });
 
   it("bloqueia symlink de diretório que escapa da allowlist", async () => {

@@ -230,6 +230,14 @@ nunca o usa para decidir o próprio comportamento.
   `,`/`;`/`}`/`]` vazando parcial, e senha com `@` em URL com
   credencial. A exceção está fechada, não registrada.
 
+### E4 — Disposições do OSSF Scorecard (maturidade) — DOCUMENTADO na auditoria dupla de 2026-12-08
+
+- **Item:** A18 (Scorecard).
+- **Alertas abertos (maturidade, não vulnerabilidade):** CodeReviewID — sem processo de revisão por PR (pushes diretos do dono, operador único). MaintainedID — repo criado em 2026-12-07 (1 dia de histórico no momento da auditoria). FuzzingID — sem OSS-Fuzz; não aplicável a este projeto (o fuzzing de redação é feito por teste com PRNG de semente fixa, ver E3). CIIBestPracticesID — sem selo CII Best Practices. PinnedDependenciesID ("pipCommand not pinned by hash") — o Semgrep é instalado por `pipx install semgrep==1.188.0`; hash pinning no PyPI (requirements com `--require-hashes`) é incompatível com os pins exatos do próprio semgrep (ele exige `mcp==1.29.0`, que tem HIGH conhecido) e criaria alerta HIGH do Dependabot — a mitigação é o pin de versão 1.188.0. O SAST é detectado pelo Scorecard (CodeQL security-extended roda no CI), então não há SASTID aberto aqui.
+- **Risco aceito:** baixo — nenhum dos itens é vulnerabilidade; o Scorecard roda no CI e a pontuação é acompanhada.
+- **Gatilho de revisita:** mudança no processo (PRs com revisão) ou nova versão do semgrep que permita hash pinning sem conflito de dependências.
+- **A5 (secret scanning) — INDISPONÍVEL (verificado 2026-12-08):** `secret_scanning_non_provider_patterns` e `validity_checks` não existem nas configurações deste repo: o GitHub só oferece essas opções para repositórios de organização no plano Team com Secret Protection; este repo é de conta pessoal. Compensação vigente: Gitleaks no CI cobre segredos genéricos; secret scanning + push protection estão ativos. Ligá-las exigiria transferir o repo para uma organização no GitHub Team (plano pago — decisão do Manoel).
+
 ## 7. Fora do escopo (não protegido pela v1)
 
 - Autenticação/autorização do transporte HTTP (ver T7 — evolução).
