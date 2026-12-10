@@ -103,7 +103,7 @@ Exemplo de chamada (via cliente MCP):
 
 ## Instalação
 
-Requisitos: **Node ≥ 24.22.3** (patch de segurança de 01/dez/2026).
+Requisitos: **Node ≥ 24.24.0** (patch de segurança de 09/dez/2026).
 
 ```bash
 git clone https://github.com/ManoelVictorD/logs-mcp.git

@@ -24,7 +24,7 @@ minuto de diagnóstico manual é indisponibilidade.
 - Allowlist de diretórios; fora dela, recusar (fail-closed).
 - Nenhum segredo ou dado pessoal sai do servidor sem redação.
 - Custo zero, local, sem conta, sem enviar dado para servidor externo.
-- Node ≥ 24.22.3 (patch de segurança de 01/dez/2026 — baseline A32).
+- Node ≥ 24.24.0 (patch de segurança de 09/dez/2026 — baseline A32).
 
 ## 2. Escala e capacidade (números, não gosto)
 
