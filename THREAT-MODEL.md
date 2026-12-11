@@ -1,3 +1,4 @@
+HTTP 200 — file THREAT-MODEL.md (15707 bytes, sha 45d0317a26731546f7adf4416be70e0e6bf509be):
 # Modelo de Ameaças — logs-mcp
 
 > Versão 1.1.0 — 2026-12-08. Este documento descreve o que o logs-mcp
@@ -188,6 +189,12 @@ nunca o usa para decidir o próprio comportamento.
   - Dependabot (npm + Actions) e secret scanning + push protection
     habilitados no repositório (verificação ao vivo na publicação).
 
+### T9 — Sondagem silenciosa do repositório — canary token (A49)
+
+- **Vetor:** alguém copia, clona ou sonda o repositório e acessa a URL plantada.
+- **Controle:**
+  - **A49 (canary tokens):** PLANTADA 11/12 — URL: https://canarytokens.com/static/about/dt5vyt9kzdwijmeg7m4x71f0n/payments.js, alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial). Se a URL for acessada, um alerta vai para o e-mail de monitoramento.
+
 ## 5. Mapeamento OWASP (Top 10:2025 web + API Top 10:2023)
 
 | Achado/controle | OWASP 2025 |
@@ -266,3 +273,4 @@ nunca o usa para decidir o próprio comportamento.
 - Segredos em formatos que os padrões não conhecem (a redação cobre
   as classes listadas em `src/seguranca.ts`; formato novo precisa de
   padrão novo + teste).
+
