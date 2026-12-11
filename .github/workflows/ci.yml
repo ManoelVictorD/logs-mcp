@@ -115,7 +115,7 @@ jobs:
           format: sarif
           output: trivy-results.sarif
       - name: Enviar SARIF do Trivy
-        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v3
         with:
           sarif_file: trivy-results.sarif
 
@@ -135,7 +135,7 @@ jobs:
       - name: Semgrep — varredura SAST (ERROR bloqueia, SARIF)
         run: semgrep scan --config auto --severity ERROR --error --sarif --output semgrep-results.sarif --exclude node_modules --exclude dist --exclude package-lock.json --exclude coverage
       - name: Enviar SARIF do Semgrep
-        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v3
         with:
           sarif_file: semgrep-results.sarif
 
@@ -152,7 +152,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Inicializar CodeQL
-        uses: github/codeql-action/init@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v3
         with:
           languages: javascript-typescript
           queries: security-extended
@@ -166,7 +166,7 @@ jobs:
           npm ci
           npm run build
       - name: Analisar (envia SARIF automaticamente)
-        uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v3
 
   dependency-review:
     name: Dependency Review (PRs)
