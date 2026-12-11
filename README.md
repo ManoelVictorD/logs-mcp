@@ -1,4 +1,3 @@
-HTTP 200 — file README.md (11777 bytes, sha 4f6f6225c915f9d7730735ff5e182d3d2150722f):
 # logs-mcp
 
 **Servidor MCP que lê, resume e explica logs — diagnóstico de erro para agentes de IA, em pt-BR.**
@@ -220,10 +219,7 @@ Definidas e detalhadas em `THREAT-MODEL.md`. Resumo:
   explícitos de dado não confiável, para o agente não confundir dado
   com instrução.
 - **Logs do próprio servidor sem dado sensível** — só tool + status.
-
-## Segurança
-
-- **Canary token (A49):** tripwire de detecção — https://canarytokens.com/static/about/dt5vyt9kzdwijmeg7m4x71f0n/payments.js — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
+- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/static/about/dt5vyt9kzdwijmeg7m4x71f0n/payments.js — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 
 ## Testes
 
@@ -243,4 +239,3 @@ padrões brasileiros.
 ## Licença
 
 MIT — ver [LICENSE](LICENSE).
-
