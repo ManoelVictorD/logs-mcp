@@ -18,7 +18,11 @@
  * evento de nível desconhecido com o texto bruto (redigido depois).
  */
 
-import { createReadStream } from "node:fs";
+import { promises as fsPromises } from "node:fs";
+import {
+  ArquivoNaoPermitidoError,
+  type IdentidadeArquivo,
+} from "./seguranca.js";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 
@@ -65,7 +69,8 @@ const MAPA_NIVEL: Record<string, Nivel> = {
 };
 
 const REGEX_NIVEL = /\b(ERROR|ERRO|FATAL|CRITICAL|CRIT|WARN|WARNING|AVISO|INFO|DEBUG|TRACE)\b/i;
-const REGEX_ISO = /(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(?:Z|[+-]\d{2}:?\d{2})?/;
+const REGEX_ISO =
+  /(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|[+-]\d{2}:?\d{2})?/;
 const REGEX_BR = /(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2}):(\d{2})/;
 const REGEX_SYSLOG =
   /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}) (\d{2}):(\d{2}):(\d{2})\b/;
@@ -75,26 +80,67 @@ const MESES_SYSLOG: Record<string, number> = {
 };
 const REGEX_HTTP_STATUS = /"\s(\d{3})\s\d+\s*"/;
 
+/**
+ * Monta uma data UTC só se TODOS os componentes forem reais: sem esta
+ * conferência, 30/02 virava 02/03 e 99/99/2026 25:99:99 virava uma
+ * data de 2034 (o Date "transborda" em silêncio) — o evento caía no
+ * dia errado na linha do tempo e nos filtros desde/ate.
+ */
+function dataUtcValida(
+  ano: number,
+  mes: number,
+  dia: number,
+  hora: number,
+  minuto: number,
+  segundo: number,
+  ms = 0,
+): Date | null {
+  if (
+    mes < 0 || mes > 11 || dia < 1 || dia > 31 ||
+    hora > 23 || minuto > 59 || segundo > 59
+  ) {
+    return null;
+  }
+  const data = new Date(Date.UTC(ano, mes, dia, hora, minuto, segundo, ms));
+  if (
+    data.getUTCFullYear() !== ano || data.getUTCMonth() !== mes ||
+    data.getUTCDate() !== dia || data.getUTCHours() !== hora ||
+    data.getUTCMinutes() !== minuto || data.getUTCSeconds() !== segundo
+  ) {
+    return null;
+  }
+  return data;
+}
+
 /** Extrai o instante de uma linha, ou null quando não há timestamp. */
 export function extrairInstante(linha: string, anoPadrao: number): Date | null {
   const iso = REGEX_ISO.exec(linha);
   if (iso !== null) {
-    const dia = iso[1];
-    const hora = iso[2];
-    if (dia !== undefined && hora !== undefined) {
-      const data = new Date(`${dia}T${hora}.${iso[3] ?? "000"}Z`);
-      if (!Number.isNaN(data.getTime())) return data;
-    }
+    const base = dataUtcValida(
+      Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]),
+      Number(iso[4]), Number(iso[5]), Number(iso[6]),
+      Number((iso[7] ?? "0").padEnd(3, "0")),
+    );
+    if (base === null) return null;
+    // O deslocamento de fuso faz parte do instante: ignorá-lo (como
+    // antes) deslocava todo log -03:00 em 3 horas.
+    const fuso = iso[8];
+    if (fuso === undefined || fuso === "Z") return base;
+    const sinal = fuso.startsWith("-") ? -1 : 1;
+    const digitos = fuso.slice(1).replace(":", "");
+    const horasFuso = Number(digitos.slice(0, 2));
+    const minutosFuso = Number(digitos.slice(2, 4));
+    if (horasFuso > 14 || minutosFuso > 59) return null;
+    return new Date(
+      base.getTime() - sinal * (horasFuso * 60 + minutosFuso) * 60_000,
+    );
   }
   const br = REGEX_BR.exec(linha);
   if (br !== null) {
-    const data = new Date(
-      Date.UTC(
-        Number(br[3]), Number(br[2]) - 1, Number(br[1]),
-        Number(br[4]), Number(br[5]), Number(br[6]),
-      ),
+    return dataUtcValida(
+      Number(br[3]), Number(br[2]) - 1, Number(br[1]),
+      Number(br[4]), Number(br[5]), Number(br[6]),
     );
-    if (!Number.isNaN(data.getTime())) return data;
   }
   const syslog = REGEX_SYSLOG.exec(linha);
   if (syslog !== null) {
@@ -102,13 +148,10 @@ export function extrairInstante(linha: string, anoPadrao: number): Date | null {
     if (nomeMes === undefined) return null;
     const mes = MESES_SYSLOG[nomeMes];
     if (mes !== undefined) {
-      const data = new Date(
-        Date.UTC(
-          anoPadrao, mes, Number(syslog[2]),
-          Number(syslog[3]), Number(syslog[4]), Number(syslog[5]),
-        ),
+      return dataUtcValida(
+        anoPadrao, mes, Number(syslog[2]),
+        Number(syslog[3]), Number(syslog[4]), Number(syslog[5]),
       );
-      if (!Number.isNaN(data.getTime())) return data;
     }
   }
   return null;
@@ -127,6 +170,8 @@ export function detectarNivelTexto(linha: string): Nivel {
   const http = REGEX_HTTP_STATUS.exec(linha);
   if (http !== null) {
     const status = Number(http[1]);
+    // 999 não é status HTTP: não classifica como erro nem como info.
+    if (status < 100 || status > 599) return "DESCONHECIDO";
     if (status >= 500) return "ERROR";
     if (status >= 400) return "WARN";
     return "INFO";
@@ -146,11 +191,26 @@ interface LinhaJson {
   ts?: unknown;
 }
 
+// Níveis numéricos do pino/bunyan: 10 trace … 60 fatal.
+const MAPA_NIVEL_NUMERICO: Record<number, Nivel> = {
+  10: "TRACE",
+  20: "DEBUG",
+  30: "INFO",
+  40: "WARN",
+  50: "ERROR",
+  60: "ERROR",
+};
+
 function nivelDeJson(obj: LinhaJson): Nivel {
   const bruto = obj.level ?? obj.lvl ?? obj.nivel;
+  if (typeof bruto === "number") {
+    return MAPA_NIVEL_NUMERICO[bruto] ?? "DESCONHECIDO";
+  }
   if (typeof bruto === "string") {
     const nivel = MAPA_NIVEL[bruto.toUpperCase()];
     if (nivel !== undefined) return nivel;
+    const numerico = MAPA_NIVEL_NUMERICO[Number(bruto)];
+    if (numerico !== undefined) return numerico;
   }
   return "DESCONHECIDO";
 }
@@ -267,6 +327,28 @@ export interface OpcoesVarredura {
   maxEventos?: number;
   /** Filtro opcional aplicado a cada evento agrupado. */
   filtrar?: (evento: EventoLog) => boolean;
+  /** Identidade conferida na abertura (anti-TOCTOU). */
+  identidade?: IdentidadeArquivo;
+}
+
+/**
+ * Abre o arquivo e, havendo identidade esperada, confere dev+ino do
+ * descritor aberto: se o caminho foi trocado (symlink para fora)
+ * entre a resolução e a leitura, a abertura é recusada.
+ */
+export async function abrirArquivoVerificado(
+  caminhoReal: string,
+  identidade?: IdentidadeArquivo,
+): Promise<import("node:fs").promises.FileHandle> {
+  const handle = await fsPromises.open(caminhoReal, "r");
+  if (identidade !== undefined) {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.dev !== identidade.dev || stat.ino !== identidade.ino) {
+      await handle.close().catch(() => undefined);
+      throw new ArquivoNaoPermitidoError();
+    }
+  }
+  return handle;
 }
 
 /**
@@ -285,7 +367,8 @@ export async function varrerArquivo(
   const pular = opcoes.pular ?? 0;
   const maxEventos = opcoes.maxEventos ?? 0;
 
-  const stream = createReadStream(caminhoReal, { encoding: "utf8" });
+  const handle = await abrirArquivoVerificado(caminhoReal, opcoes.identidade);
+  const stream = handle.createReadStream({ encoding: "utf8", autoClose: true });
   const rl = createInterface({ input: stream, crlfDelay: Infinity });
   let pendente: EventoLog | null = null;
   // Titular mutável (o verificador de tipos não acompanha atribuição
@@ -349,10 +432,14 @@ export async function varrerArquivo(
  * Conta as linhas de um arquivo por streaming (sem carregar o arquivo).
  * Retorna -1 se a contagem falhar.
  */
-export async function contarLinhas(caminhoReal: string): Promise<number> {
+export async function contarLinhas(
+  caminhoReal: string,
+  identidade?: IdentidadeArquivo,
+): Promise<number> {
   let total = 0;
   try {
-    const stream = createReadStream(caminhoReal, { encoding: "utf8" });
+    const handle = await abrirArquivoVerificado(caminhoReal, identidade);
+    const stream = handle.createReadStream({ encoding: "utf8", autoClose: true });
     const rl = createInterface({ input: stream, crlfDelay: Infinity });
     rl.on("line", () => {
       total += 1;

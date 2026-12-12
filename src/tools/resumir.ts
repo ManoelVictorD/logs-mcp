@@ -72,6 +72,12 @@ export const resumirLogsOutputSchema = {
 
 const MAX_LINHAS_RESUMO = 200_000;
 const TOP_ERROS = 10;
+// Tetos de memória da agregação: sem eles, 200 mil templates/horas
+// distintos viravam 200 mil entradas de mapa (a varredura é limitada,
+// a agregação não era). Excedente cai no balde "(outros)" e marca
+// cortado — o top continua exato para os templates frequentes.
+const MAX_TEMPLATES = 5_000;
+const MAX_BALDES_TEMPO = 10_000;
 
 interface AgregadoErro {
   ocorrencias: number;
@@ -129,13 +135,18 @@ export async function resumirLogs(args: {
           anoPadrao: anoPadrao(),
           maxLinhas: MAX_LINHAS_RESUMO,
           timeoutMs: config.timeoutMs,
+          identidade: alvo.identidade,
         },
         (evento) => {
           if (!dentroDoPeriodo(evento, desde, ate)) return true;
           totalEventos += 1;
           porNivel[evento.nivel] += 1;
           if (evento.nivel === "ERROR") {
-            const template = normalizarTemplate(redigir(evento.texto));
+            let template = normalizarTemplate(redigir(evento.texto.slice(0, 4000)));
+            if (!templates.has(template) && templates.size >= MAX_TEMPLATES) {
+              template = "(outros templates)";
+              cortado = true;
+            }
             const agregado = templates.get(template) ?? {
               ocorrencias: 0,
               primeiraVez: null,
@@ -158,6 +169,10 @@ export async function resumirLogs(args: {
             evento.instante !== null
           ) {
             const hora = evento.instante.toISOString().slice(0, 13) + ":00:00Z";
+            if (!linhaDoTempo.has(hora) && linhaDoTempo.size >= MAX_BALDES_TEMPO) {
+              cortado = true;
+              return true;
+            }
             const balde = linhaDoTempo.get(hora) ?? { erros: 0, avisos: 0 };
             if (evento.nivel === "ERROR") balde.erros += 1;
             else balde.avisos += 1;

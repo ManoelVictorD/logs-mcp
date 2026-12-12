@@ -62,71 +62,191 @@ export const buscarLogsOutputSchema = {
 const MAX_LINHAS_BUSCA = 100_000;
 
 /**
- * Detecta quantificador aninhado (ex.: `(a+)+`, `(a*)*`, `a**`) — o
- * padrão clássico de ReDoS. Percorre o padrão com uma pilha: cada grupo
- * lembra se o conteúdo termina com quantificador; um quantificador
- * logo após outro quantificador, ou após um grupo que termina com
- * quantificador, é rejeitado. Classes `[...]` e escapes são tratados
- * como átomos simples. Padrões comuns (`\d+`, `(a|b)+`, `[a+]+`) passam.
+ * Detecta padrão com risco de ReDoS (backtracking catastrófico):
+ * - quantificador sobre grupo que já termina com quantificador
+ *   (`(a+)+`, `([a-z]+)*`);
+ * - quantificador sobre grupo com alternativas ambíguas — uma é
+ *   prefixo da outra, compartilham o início ou podem casar vazio
+ *   (`(a|aa)+`, `(a|a?)+`): era o bypass da auditoria de 12/12, o
+ *   detector antigo só olhava quantificador aninhado e `(a|aa)+$`
+ *   travava a busca numa linha hostil de 38 "a"s;
+ * - átomos quantificados adjacentes que casam o mesmo texto
+ *   (`a*a*`, `.*.*`, `\\d+\\d+`);
+ * - retro-referência (`\\1`), que força backtracking.
+ * Quantificador preguiçoso (`a+?`) NÃO é aninhado e passa.
+ * Classes `[...]` e escapes são átomos. Padrões comuns (`\\d+`,
+ * `(a|b)+`, `(foo|bar)+`, `[a+]+`) passam.
  */
+interface QuadroGrupo {
+  alternativas: string[];
+  atual: string;
+  temQuantificador: boolean;
+  inicio: number;
+  quantificadoAnterior: string | null;
+  fimAnterior: number;
+}
+
+function alternativasAmbiguas(alternativas: string[]): boolean {
+  if (alternativas.length < 2) return false;
+  for (const alt of alternativas) {
+    if (alt.length === 0) return true;
+    // Alternativa que começa com classe/curinga pode casar o mesmo
+    // início que outra qualquer: ambígua sob repetição.
+    if (/^(\[|\\[dwsDWS]|\.)/.test(alt)) return true;
+  }
+  for (let i = 0; i < alternativas.length; i += 1) {
+    for (let j = 0; j < alternativas.length; j += 1) {
+      if (i === j) continue;
+      const a = alternativas[i] as string;
+      const b = alternativas[j] as string;
+      if (b.startsWith(a)) return true;
+      if (a[0] === b[0]) return true;
+    }
+  }
+  return false;
+}
+
 export function padraoTemQuantificadorAninhado(padrao: string): boolean {
-  const pilha: boolean[] = [];
-  let terminaComQuantificador: boolean = false;
+  const pilha: QuadroGrupo[] = [
+    {
+      alternativas: [],
+      atual: "",
+      temQuantificador: false,
+      inicio: 0,
+      quantificadoAnterior: null,
+      fimAnterior: -1,
+    },
+  ];
+  let terminaComQuantificador = false;
+  let ultimoAtomoQuantificado: string | null = null;
+  let fimUltimoQuantificado = -1;
+  let ultimoAtomo: string | null = null;
   let i = 0;
+  const quadro = (): QuadroGrupo => pilha[pilha.length - 1] as QuadroGrupo;
+  const registrarAtomo = (atomo: string, inicio: number): void => {
+    // Adjacência é posicional: só é "a*a*" se o segundo átomo começa
+    // exatamente onde o quantificador anterior terminou — sem isso,
+    // "(\\d{4})-(\\d{2})" era falso positivo.
+    if (inicio !== fimUltimoQuantificado) ultimoAtomoQuantificado = null;
+    quadro().atual += atomo;
+    ultimoAtomo = atomo;
+    terminaComQuantificador = false;
+  };
   while (i < padrao.length) {
-    const c = padrao[i];
+    const c = padrao[i] as string;
     if (c === "\\") {
-      // Escape: próximo caractere é literal.
+      const proximo = padrao[i + 1] ?? "";
+      if (/[1-9]/.test(proximo)) return true; // retro-referência
+      registrarAtomo(padrao.slice(i, i + 2), i);
       i += 2;
-      terminaComQuantificador = false;
       continue;
     }
     if (c === "[") {
-      // Classe: pula até o `]` (com `]` literal logo após `[` ou `[^`).
-      i += 1;
-      if (padrao[i] === "^") i += 1;
-      if (padrao[i] === "]") i += 1;
-      while (i < padrao.length && padrao[i] !== "]") i += 1;
-      i += 1;
-      terminaComQuantificador = false;
+      let j = i + 1;
+      if (padrao[j] === "^") j += 1;
+      if (padrao[j] === "]") j += 1;
+      while (j < padrao.length && padrao[j] !== "]") j += 1;
+      registrarAtomo(padrao.slice(i, j + 1), i);
+      i = j + 1;
       continue;
     }
     if (c === "(") {
-      pilha.push(terminaComQuantificador);
+      quadro().atual += "(";
+      pilha.push({
+        alternativas: [],
+        atual: "",
+        temQuantificador: false,
+        inicio: i,
+        quantificadoAnterior: ultimoAtomoQuantificado,
+        fimAnterior: fimUltimoQuantificado,
+      });
       terminaComQuantificador = false;
+      ultimoAtomo = null;
+      i += 1;
+      // Grupo não-capturante/nomeado/lookahead: pula o prefixo ?: ?= ?! ?<nome>
+      if (padrao[i] === "?") {
+        i += 1;
+        if (padrao[i] === "<") {
+          while (i < padrao.length && padrao[i] !== ">") i += 1;
+          i += 1;
+        } else if (padrao[i] !== undefined && ":?=!".includes(padrao[i] as string)) {
+          i += 1;
+        }
+      }
+      continue;
+    }
+    if (c === "|") {
+      const q = quadro();
+      q.alternativas.push(q.atual);
+      q.atual = "";
+      terminaComQuantificador = false;
+      ultimoAtomo = null;
+      ultimoAtomoQuantificado = null;
       i += 1;
       continue;
     }
     if (c === ")") {
-      // O grupo como átomo termina com quantificador se o conteúdo terminava.
-      const grupoTerminaComQuantificador: boolean = terminaComQuantificador;
-      pilha.pop();
-      terminaComQuantificador = grupoTerminaComQuantificador;
+      const q = pilha.length > 1 ? (pilha.pop() as QuadroGrupo) : quadro();
+      const alternativas = [...q.alternativas, q.atual];
+      const grupoPerigoso =
+        q.temQuantificador || alternativasAmbiguas(alternativas);
+      quadro().atual += ")";
+      // O grupo vira um átomo; se o próximo símbolo o quantifica e o
+      // conteúdo é perigoso, é ReDoS.
+      const proximo = padrao[i + 1] ?? "";
+      const quantificaGrupo =
+        proximo === "+" || proximo === "*" || proximo === "?" ||
+        (proximo === "{" && /[0-9,]/.test(padrao[i + 2] ?? ""));
+      if (grupoPerigoso && quantificaGrupo) return true;
+      terminaComQuantificador = q.temQuantificador;
+      ultimoAtomo = "(grupo)";
+      ultimoAtomoQuantificado =
+        q.inicio === q.fimAnterior ? q.quantificadoAnterior : null;
+      fimUltimoQuantificado = q.fimAnterior;
       i += 1;
       continue;
     }
-    if (c === "+" || c === "*" || c === "?") {
-      if (terminaComQuantificador) return true;
-      terminaComQuantificador = true;
-      i += 1;
-      continue;
-    }
-    if (c === "{") {
-      // Quantificador {n}, {n,} ou {n,m} — só se o próximo char for dígito ou vírgula.
-      const proximo = padrao[i + 1];
-      if (proximo !== undefined && /[0-9,]/.test(proximo)) {
-        if (terminaComQuantificador) return true;
-        terminaComQuantificador = true;
-        while (i < padrao.length && padrao[i] !== "}") i += 1;
+    if (c === "+" || c === "*" || c === "?" || c === "{") {
+      let quantificador = c;
+      if (c === "{") {
+        const proximo = padrao[i + 1];
+        if (proximo === undefined || !/[0-9,]/.test(proximo)) {
+          registrarAtomo(c, i);
+          i += 1;
+          continue;
+        }
+        let j = i;
+        while (j < padrao.length && padrao[j] !== "}") j += 1;
+        quantificador = padrao.slice(i, j + 1);
+        i = j + 1;
+      } else {
         i += 1;
+      }
+      // `a+?` / `a*?` / `a??`: o "?" logo após quantificador é o
+      // modificador preguiçoso, não um segundo quantificador.
+      if (c === "?" && terminaComQuantificador) {
+        fimUltimoQuantificado = i;
         continue;
       }
+      if (terminaComQuantificador) return true;
+      if (ultimoAtomo !== null && ultimoAtomo === ultimoAtomoQuantificado) {
+        return true;
+      }
+      ultimoAtomoQuantificado = ultimoAtomo;
+      fimUltimoQuantificado = i;
+      terminaComQuantificador = true;
+      quadro().temQuantificador = true;
+      quadro().atual += quantificador;
+      continue;
+    }
+    if (c === "^" || c === "$") {
+      quadro().atual += c;
       terminaComQuantificador = false;
+      ultimoAtomo = null;
       i += 1;
       continue;
     }
-    // Qualquer outro átomo (|, ., ^, $, letra...) reinicia a sequência.
-    terminaComQuantificador = false;
+    registrarAtomo(c, i);
     i += 1;
   }
   return false;
@@ -172,6 +292,12 @@ export async function buscarLogs(args: {
     );
   }
   let testePadrao: ((texto: string) => boolean) | undefined;
+  if (args.padrao !== undefined && args.padrao.length > 200) {
+    return errorResult(
+      "padrao_invalido",
+      "O padrão de busca é longo demais (máximo de 200 caracteres).",
+    );
+  }
   if (args.padrao !== undefined) {
     if (args.regex === true) {
       // ReDoS: quantificador aninhado (ex.: `(a+)+`) é rejeitado antes
@@ -191,7 +317,9 @@ export async function buscarLogs(args: {
           "A expressão regular informada é inválida.",
         );
       }
-      testePadrao = (texto) => re.test(texto);
+      // Teto de texto por teste: linha gigante não vira superfície
+      // de backtracking (o trecho exibido também é cortado em 4.000).
+      testePadrao = (texto) => re.test(texto.slice(0, 4000));
     } else {
       const agulha = args.padrao.toLowerCase();
       testePadrao = (texto) => texto.toLowerCase().includes(agulha);
@@ -220,29 +348,29 @@ export async function buscarLogs(args: {
     let linhasVaridas = 0;
     let cortado = false;
 
+    let coletadas = 0;
     for (const alvo of alvos) {
-      if (totalEncontrado >= limite && contexto === 0) break;
       // Buffer de contexto: últimos `contexto` eventos + contador de
       // eventos "depois" que ainda faltam emitir.
       const anteriores: EventoLog[] = [];
       let depoisRestantes = 0;
-      let pararArquivo = false;
       const resultado = await paraCadaEvento(
         alvo.real,
         {
           anoPadrao: anoPadrao(),
           maxLinhas: MAX_LINHAS_BUSCA,
           timeoutMs: config.timeoutMs,
+          identidade: alvo.identidade,
         },
         (evento) => {
-          if (pararArquivo) return false;
           const casa =
             casaNivel(evento, args.nivel) &&
             casaTempo(evento, desde, ate) &&
             (testePadrao === undefined || testePadrao(evento.texto));
           if (casa) {
             totalEncontrado += 1;
-            if (ocorrencias.length < limite) {
+            if (coletadas < limite) {
+              coletadas += 1;
               for (const anterior of anteriores) {
                 ocorrencias.push({
                   ...formatarEvento(anterior),
@@ -271,16 +399,16 @@ export async function buscarLogs(args: {
             anteriores.push(evento);
             if (anteriores.length > contexto) anteriores.shift();
           }
-          if (totalEncontrado >= limite && depoisRestantes === 0) {
-            pararArquivo = true;
-            return false;
-          }
+          // Não para no limite: total_encontrado é o total REAL da
+          // varredura (teto de linhas/tempo protege o custo) e
+          // cortado diz se alguma ocorrência ficou de fora.
           return true;
         },
       );
       linhasVaridas += resultado.linhasLidas;
       if (resultado.cortadoPorTeto || resultado.cortadoPorTempo) cortado = true;
     }
+    if (totalEncontrado > coletadas) cortado = true;
 
     // Ordena por arquivo e linha (o contexto pode ter embaralhado).
     ocorrencias.sort((a, b) =>

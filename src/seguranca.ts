@@ -154,10 +154,35 @@ function dentroDe(caminhoReal: string, diretorioReal: string): boolean {
  * maior que o limite, e qualquer caminho cujo `realpath` escape da
  * allowlist (é o que barra `..` e symlink para fora).
  */
+/** Identidade (dev+ino) do arquivo resolvido, para conferir na abertura. */
+export interface IdentidadeArquivo {
+  dev: number;
+  ino: number;
+}
+
+/**
+ * Nome de arquivo seguro para sair na resposta: nome de log é dado não
+ * confiável como o conteúdo — pode conter segredo (`senha=...log`),
+ * quebra de linha e até o marcador de fim de conteúdo. Sai redigido,
+ * sem controle e sem marcador (o caminho real interno não muda).
+ */
+export function nomeArquivoSeguro(nome: string): string {
+  return redigir(nome)
+    // eslint-disable-next-line no-control-regex -- remover controle é o objetivo
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .split(MARCADOR_LOG_INICIO).join("[marcador removido]")
+    .split(MARCADOR_LOG_FIM).join("[marcador removido]");
+}
+
 export async function resolverArquivo(
   arquivo: string,
   config: ConfigSeguranca = lerConfig(),
-): Promise<{ real: string; relativo: string; diretorio: string }> {
+): Promise<{
+  real: string;
+  relativo: string;
+  diretorio: string;
+  identidade: IdentidadeArquivo;
+}> {
   if (
     typeof arquivo !== "string" ||
     arquivo.length === 0 ||
@@ -195,7 +220,28 @@ export async function resolverArquivo(
     if (stat.size > config.maxArquivoBytes) {
       throw new ArquivoMuitoGrandeError();
     }
-    return { real, relativo: path.relative(dir, real), diretorio: dir };
+    // Anti-TOCTOU: abre e confere que o descritor é o mesmo arquivo
+    // do realpath (dev+ino). Quem lê depois reabre e reconfere a
+    // identidade — trocar o caminho por symlink para fora entre a
+    // resolução e a leitura passa a ser detectado na abertura.
+    let handle;
+    try {
+      handle = await fs.open(real, "r");
+      const aberto = await handle.stat();
+      if (!aberto.isFile() || aberto.dev !== stat.dev || aberto.ino !== stat.ino) {
+        continue;
+      }
+      return {
+        real,
+        relativo: nomeArquivoSeguro(path.relative(dir, real)),
+        diretorio: dir,
+        identidade: { dev: aberto.dev, ino: aberto.ino },
+      };
+    } catch {
+      continue;
+    } finally {
+      await handle?.close().catch(() => undefined);
+    }
   }
   throw new ArquivoNaoPermitidoError();
 }
@@ -249,7 +295,7 @@ export async function listarArquivosPermitidos(
         }
         if (stat.size > config.maxArquivoBytes) continue;
         saida.push({
-          arquivo: path.relative(base, real),
+          arquivo: nomeArquivoSeguro(path.relative(base, real)),
           tamanhoBytes: stat.size,
           modificadoEm: stat.mtime.toISOString(),
         });
@@ -291,27 +337,32 @@ const PADROES_SEGREDO: { regex: RegExp; rotulo: string }[] = [
     regex: /(Authorization:\s*)(Bearer|Basic)\s+\S+/gi,
     rotulo: "$1$2 [SEGREDO]",
   },
+  // Bearer/Basic soltos (sem o nome do header): vazavam inteiros.
+  {
+    regex: /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/g,
+    rotulo: "$1 [SEGREDO]",
+  },
+  // Cookie/Set-Cookie: o valor INTEIRO é credencial — redigir só o
+  // sessionid deixava os demais cookies (auth=...) vazarem.
+  {
+    regex: /\b(Set-Cookie|Cookie)(\s*:\s*)[^\r\n]+/gi,
+    rotulo: "$1$2[SEGREDO]",
+  },
   // Chaves de API conhecidas: AWS, GitHub, OpenAI/SDKs, Stripe, Slack.
   { regex: /\bAKIA[0-9A-Z]{16}\b/g, rotulo: "[SEGREDO]" },
   { regex: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bsk-ant-[A-Za-z0-9_-]{10,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bAIza[0-9A-Za-z_-]{20,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bnpm_[A-Za-z0-9]{20,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bglpat-[A-Za-z0-9_-]{15,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bwhsec_[A-Za-z0-9]{10,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bhf_[A-Za-z0-9]{20,}\b/g, rotulo: "[SEGREDO]" },
+  { regex: /\bpypi-[A-Za-z0-9_-]{20,}\b/g, rotulo: "[SEGREDO]" },
   { regex: /\bsk-(?:live|test|proj)-[A-Za-z0-9]{10,}\b/g, rotulo: "[SEGREDO]" },
   { regex: /\bsk-[A-Za-z0-9]{20,}\b/g, rotulo: "[SEGREDO]" },
   { regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, rotulo: "[SEGREDO]" },
-  // Pares chave=valor / chave: valor para nomes sensíveis (pt-BR e EN).
-  // Aceita a chave com ou sem aspas (`senha=`, `"senha":`, `'senha':`)
-  // — JSON com chave entre aspas vazava antes da v1.1.0 (o padrão
-  // antigo exigia o separador logo após o nome). O separador aceita
-  // também a forma percent-codificada (%3D / %3A, maiúscula ou
-  // minúscula), porque logs de proxy/gateway registram query strings
-  // codificadas. O valor só para em aspas ou espaço: vírgula,
-  // ponto-e-vírgula, `}` e `]` fazem parte do valor — uma senha com
-  // esses caracteres não pode vazar parcial. (Em JSON com aspas o
-  // valor para na aspa de fechamento; sem aspas, o redator esconde um
-  // pouco a mais — fail-closed, melhor esconder demais.)
-  {
-    regex: /((?:api[_-]?key|apikey|senha|password|passwd|pwd|token|secret|segredo|client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|chave[_-]?privada|chave[_-]?secreta|cpf|cnpj|email|e-mail|cartao|card[_-]?number|numero[_-]?cartao|session|session[_-]?id|sid)(?:\s|%20)*["']?(?:\s|%20)*(?:[:=]|%3A|%3D)(?:\s|%20)*["']?)([^"'\s]+)/gi,
-    rotulo: "$1[SEGREDO]",
-  },
   // URL com credencial embutida: https://usuario:senha@host. A senha
   // pode conter `@` em qualquer posição (ex.: `P@ss@123`, `@abc`):
   // o grupo da senha é guloso (`[^\s/]+`) e o delimitador é o ÚLTIMO
@@ -319,7 +370,9 @@ const PADROES_SEGREDO: { regex: RegExp; rotulo: string }[] = [
   // O grupo não cruza `/`, então `https://host:8080/caminho` (porta,
   // sem `@` depois) não casa: porta não é redigida.
   {
-    regex: /([a-z][a-z0-9+.-]*:\/\/[^/\s:]+:)([^\s/]+)(@)/gi,
+    // Comprimentos limitados: esquema/usuário sem teto faziam
+    // backtracking quadrático numa linha longa sem espaços.
+    regex: /([a-z][a-z0-9+.-]{0,31}:\/\/[^/\s:]{1,64}:)([^\s/]{1,256})(@)/gi,
     rotulo: "$1[SEGREDO]$3",
   },
 ];
@@ -329,9 +382,17 @@ const CPF_REGEX = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g;
 /** CNPJ formatado (00.000.000/0000-00) → mascarado. */
 const CNPJ_REGEX = /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g;
 /** E-mail → parte local mascarada (LGPD: minimização em log). */
-const EMAIL_REGEX = /\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
+const EMAIL_REGEX =
+  /\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{0,63}@([A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,})\b/g;
 /** Cartão: 16 dígitos com espaços ou traços → mascarado. */
-const CARTAO_REGEX = /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g;
+const CARTAO_REGEX =
+  /\b\d{4}[\s.-]\d{4}[\s.-]\d{4}[\s.-]\d{4}\b|\b\d{4}[\s-]\d{6}[\s-]\d{5}\b|\b\d{15,16}\b|\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g;
+/** CPF/CNPJ sem formatação (só dígitos): também são dado pessoal. */
+const CNPJ_SOLTO_REGEX = /\b\d{14}\b/g;
+const CPF_SOLTO_REGEX = /\b\d{11}\b/g;
+/** Telefone BR com DDD: +55 11 98765-4321, (11) 3456-7890 etc. */
+const TELEFONE_REGEX =
+  /(?:\+55[\s-]?)?(?:\(\d{2}\)\s?|\b\d{2}\s)9?\d{4}-\d{4}\b/g;
 
 // ---------------------------------------------------------------------------
 // Marcação de log como dado não confiável
@@ -369,8 +430,24 @@ export function marcarLogNaoConfiavel(texto: string): string {
       `[SEGREDO]\n${MARCADOR_LOG_FIM}`
     );
   }
-  if (texto.startsWith(MARCADOR_LOG_INICIO)) return texto;
-  return `${MARCADOR_LOG_INICIO} ${AVISO_LOG_NAO_CONFIAVEL}\n${texto}\n${MARCADOR_LOG_FIM}`;
+  // Idempotente só para texto JÁ marcado por esta função (formato
+  // exato, sem marcador extra dentro). Marcador plantado no log é
+  // neutralizado: sem isso, um "[FIM ...]" interno encerrava a cerca
+  // e o resto do log (instrução do atacante) saía como se fosse texto
+  // do servidor.
+  const prefixo = `${MARCADOR_LOG_INICIO} ${AVISO_LOG_NAO_CONFIAVEL}\n`;
+  if (
+    texto.startsWith(prefixo) &&
+    texto.endsWith(`\n${MARCADOR_LOG_FIM}`) &&
+    !texto.slice(prefixo.length, -MARCADOR_LOG_FIM.length - 1).includes(MARCADOR_LOG_FIM) &&
+    !texto.slice(prefixo.length).includes(MARCADOR_LOG_INICIO)
+  ) {
+    return texto;
+  }
+  const neutro = texto
+    .split(MARCADOR_LOG_INICIO).join("[marcador de log removido]")
+    .split(MARCADOR_LOG_FIM).join("[marcador de log removido]");
+  return `${prefixo}${neutro}\n${MARCADOR_LOG_FIM}`;
 }
 
 /**
@@ -378,21 +455,54 @@ export function marcarLogNaoConfiavel(texto: string): string {
  * sem exceção: se algo falhar, devolve o texto marcado como redigido
  * por segurança (fail-closed — melhor esconder demais que vazar).
  */
+// Nome da chave em segmentos limitados (prefixo/sufixo com separador,
+// no máximo 3 cada): um "[A-Za-z0-9_-]*" livre em volta do núcleo
+// fazia backtracking quadrático numa linha longa sem separador
+// (225 ms numa linha de 3.900 "x" — DoS pelo próprio redator).
+const CHAVE_SENSIVEL =
+  "(?<![A-Za-z0-9_-])(?:[A-Za-z0-9]{1,32}[_-]){0,3}(?:api[_-]?key|apikey|senha|pass(?:\\s|[_-])?word|passphrase|passwd|pwd|token|secret|segredo|private[_-]?key|chave[_-]?(?:privada|secreta)|cpf|cnpj|e-?mail|cartao|card[_-]?number|numero[_-]?cartao|session|sid|credential|credencial)(?:[A-Za-z0-9]{0,16}|(?:[_-][A-Za-z0-9]{1,32}){1,3})|(?<![A-Za-z0-9_-])auth(?:[_-][A-Za-z0-9]{1,32}){0,3}";
+const KV_REGEX = new RegExp(
+  `((?:${CHAVE_SENSIVEL})(?:\\s|%20)*["']?(?:\\s|%20)*(?:[:=]|%3A|%3D)(?:\\s|%20)*)` +
+    `(?:"((?:\\\\.|[^"\\\\])*)"|'((?:\\\\.|[^'\\\\])*)'|([^"'\\s]+))`,
+  "gi",
+);
+
 export function redigir(texto: string): string {
   if (typeof texto !== "string") return "[SEGREDO]";
-  let saida = texto;
+  // Caracteres invisíveis (zero-width/BOM) dentro da chave quebravam
+  // o casamento ("senha\u200b=..."): removidos antes de redigir.
+  let saida = texto.replace(/[\u200b-\u200d\ufeff]/g, "");
   try {
     for (const { regex, rotulo } of PADROES_SEGREDO) {
       saida = saida.replace(regex, rotulo);
     }
+    // Pares chave=valor / chave: valor para nomes sensíveis (pt-BR e
+    // EN), incluindo nomes compostos (aws_secret_access_key,
+    // x-api-key, sessionid) e valor ENTRE ASPAS com espaços/escape
+    // (senha="minha secreta" vazava depois da primeira palavra; em
+    // JSON, \" escapado vazava o resto). O valor sem aspas só para
+    // em aspas ou espaço — vírgula/;/} fazem parte do valor
+    // (fail-closed: esconder demais).
+    saida = saida.replace(
+      KV_REGEX,
+      (_todo, prefixo: string, aspasDuplas?: string, aspasSimples?: string) => {
+        if (aspasDuplas !== undefined) return `${prefixo}"[SEGREDO]"`;
+        if (aspasSimples !== undefined) return `${prefixo}'[SEGREDO]'`;
+        return `${prefixo}[SEGREDO]`;
+      },
+    );
     saida = saida.replace(CPF_REGEX, "***.***.***-**");
     saida = saida.replace(CNPJ_REGEX, "**.***.***/****-**");
     saida = saida.replace(EMAIL_REGEX, "$1***@$2");
+    saida = saida.replace(TELEFONE_REGEX, "** *****-****");
     // Cartão: 16 dígitos em 4 blocos, com separador (espaço/traço) ou
     // sem separador. Número solto de 16 dígitos também é mascarado:
     // é indistinguível de um cartão sem contexto, e esconder demais
     // é o comportamento fail-closed do redator.
     saida = saida.replace(CARTAO_REGEX, "**** **** **** ****");
+    // Depois do cartão (15/16 dígitos): CPF/CNPJ só com dígitos.
+    saida = saida.replace(CNPJ_SOLTO_REGEX, "**.***.***/****-**");
+    saida = saida.replace(CPF_SOLTO_REGEX, "***.***.***-**");
   } catch {
     return "[SEGREDO]";
   }
@@ -407,11 +517,18 @@ export function limitarResposta(
   texto: string,
   maxCaracteres: number,
 ): { texto: string; cortado: boolean } {
-  if (texto.length <= maxCaracteres) return { texto, cortado: false };
+  const teto =
+    Number.isFinite(maxCaracteres) && maxCaracteres > 0
+      ? Math.floor(maxCaracteres)
+      : 0;
+  if (texto.length <= teto) return { texto, cortado: false };
+  const aviso = "\n\n[resposta cortada no limite de tamanho]";
+  // O aviso conta DENTRO do teto: antes a resposta saía teto+41.
   return {
     texto:
-      texto.slice(0, maxCaracteres) +
-      "\n\n[resposta cortada no limite de tamanho]",
+      teto <= aviso.length
+        ? aviso.slice(0, teto)
+        : texto.slice(0, teto - aviso.length) + aviso,
     cortado: true,
   };
 }
@@ -430,13 +547,28 @@ export function criarLimitadorPorTool(maxPorMinuto: number): {
 } {
   const chamadas = new Map<string, number[]>();
   const JANELA_MS = 60_000;
+  // Teto de nomes distintos: variar o nome da tool não pode furar o
+  // limite nem crescer o mapa sem fim (as tools reais são 6).
+  const MAX_TOOLS_DISTINTAS = 128;
+  const limite =
+    Number.isFinite(maxPorMinuto) && maxPorMinuto > 0
+      ? Math.floor(maxPorMinuto)
+      : 1;
   return {
     permitir(tool: string): boolean {
       const agora = Date.now();
+      if (!chamadas.has(tool) && chamadas.size >= MAX_TOOLS_DISTINTAS) {
+        for (const [nome, tempos] of chamadas) {
+          if (tempos.every((t) => agora - t >= JANELA_MS)) {
+            chamadas.delete(nome);
+          }
+        }
+        if (chamadas.size >= MAX_TOOLS_DISTINTAS) return false;
+      }
       const recentes = (chamadas.get(tool) ?? []).filter(
         (t) => agora - t < JANELA_MS,
       );
-      if (recentes.length >= maxPorMinuto) {
+      if (recentes.length >= limite) {
         chamadas.set(tool, recentes);
         return false;
       }

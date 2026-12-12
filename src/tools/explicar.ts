@@ -76,6 +76,7 @@ export async function explicarErro(args: {
           timeoutMs: config.timeoutMs,
           pular: args.linha - 1,
           maxEventos: 3,
+          identidade: resolvido.identidade,
         }),
         config.timeoutMs,
       );
@@ -106,6 +107,7 @@ export async function explicarErro(args: {
             anoPadrao: anoPadrao(),
             maxLinhas: MAX_LINHAS_EXPLICAR,
             timeoutMs: config.timeoutMs,
+            identidade: alvo.identidade,
           },
           (evento) => {
             if (evento.nivel === "ERROR") {
@@ -131,7 +133,7 @@ export async function explicarErro(args: {
       arquivoRetorno = ultimoErro.arquivo;
     }
 
-    const textoRedigido = redigir(textoErro).slice(0, 2000);
+    const textoRedigido = redigir(textoErro.slice(0, 8000)).slice(0, 2000);
     const padrao = encontrarPadrao(textoRedigido);
     logTool("explicar_erro", "ok");
     return okResult({

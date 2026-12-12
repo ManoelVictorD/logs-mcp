@@ -9,9 +9,9 @@
  * num só lugar — nenhuma tool lê arquivo sem eles.
  */
 
-import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import {
+  abrirArquivoVerificado,
   ehContinuacao,
   parseLinha,
   type EventoLog,
@@ -25,6 +25,7 @@ import {
   redigir,
   resolverArquivo,
   type ConfigSeguranca,
+  type IdentidadeArquivo,
 } from "../seguranca.js";
 import { errorResult } from "../results.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -46,7 +47,12 @@ export interface ResultadoPercurso {
  */
 export async function paraCadaEvento(
   caminhoReal: string,
-  opcoes: { anoPadrao: number; maxLinhas: number; timeoutMs: number },
+  opcoes: {
+    anoPadrao: number;
+    maxLinhas: number;
+    timeoutMs: number;
+    identidade?: IdentidadeArquivo;
+  },
   visitar: (evento: EventoLog) => unknown,
 ): Promise<ResultadoPercurso> {
   const inicio = Date.now();
@@ -55,7 +61,8 @@ export async function paraCadaEvento(
   let cortadoPorTempo = false;
   let parar = false;
 
-  const stream = createReadStream(caminhoReal, { encoding: "utf8" });
+  const handle = await abrirArquivoVerificado(caminhoReal, opcoes.identidade);
+  const stream = handle.createReadStream({ encoding: "utf8", autoClose: true });
   const rl = createInterface({ input: stream, crlfDelay: Infinity });
   let pendente: EventoLog | null = null;
   const descarregar = (): boolean => {
@@ -133,17 +140,33 @@ export function erroDeAcesso(error: unknown): CallToolResult {
 export async function resolverAlvo(
   arquivo: string | undefined,
   config: ConfigSeguranca = lerConfig(),
-): Promise<{ real: string; relativo: string }[]> {
+): Promise<
+  { real: string; relativo: string; identidade: IdentidadeArquivo }[]
+> {
   if (arquivo !== undefined) {
     const resolvido = await resolverArquivo(arquivo, config);
-    return [{ real: resolvido.real, relativo: resolvido.relativo }];
+    return [
+      {
+        real: resolvido.real,
+        relativo: resolvido.relativo,
+        identidade: resolvido.identidade,
+      },
+    ];
   }
   const lista = await listarArquivosPermitidos(config);
-  const saida: { real: string; relativo: string }[] = [];
+  const saida: {
+    real: string;
+    relativo: string;
+    identidade: IdentidadeArquivo;
+  }[] = [];
   for (const item of lista) {
     try {
       const resolvido = await resolverArquivo(item.arquivo, config);
-      saida.push({ real: resolvido.real, relativo: resolvido.relativo });
+      saida.push({
+        real: resolvido.real,
+        relativo: resolvido.relativo,
+        identidade: resolvido.identidade,
+      });
     } catch {
       // Arquivo listado mas não resolvível: ignorado (fail-closed).
     }
@@ -162,6 +185,6 @@ export function formatarEvento(evento: EventoLog): {
     linha: evento.linha,
     nivel: evento.nivel,
     instante: evento.instante === null ? null : evento.instante.toISOString(),
-    texto: marcarLogNaoConfiavel(redigir(evento.texto).slice(0, 4000)),
+    texto: marcarLogNaoConfiavel(redigir(evento.texto.slice(0, 8000)).slice(0, 4000)),
   };
 }

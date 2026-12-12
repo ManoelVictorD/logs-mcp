@@ -1,13 +1,19 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { promises as fs } from "node:fs";
 import {
+  abrirArquivoVerificado,
   agruparEventos,
   contarLinhas,
   parseLinha,
   varrerArquivo,
 } from "../parser.js";
-import { comTimeout, lerConfig, resolverArquivo, TimeoutError } from "../seguranca.js";
+import {
+  comTimeout,
+  lerConfig,
+  resolverArquivo,
+  TimeoutError,
+  type IdentidadeArquivo,
+} from "../seguranca.js";
 import { logTool } from "../log.js";
 import { errorResult, okResult } from "../results.js";
 import { anoPadrao, erroDeAcesso, formatarEvento } from "./comum.js";
@@ -56,7 +62,7 @@ export async function lerTrecho(args: {
 
     if (args.ultimas !== undefined) {
       const resultado = await comTimeout(
-        lerUltimas(resolvido.real, args.ultimas, ano),
+        lerUltimas(resolvido.real, args.ultimas, ano, resolvido.identidade),
         config.timeoutMs,
       );
       logTool("ler_trecho", "ok");
@@ -77,6 +83,7 @@ export async function lerTrecho(args: {
         timeoutMs: config.timeoutMs,
         pular: inicio - 1,
         maxEventos: limite,
+        identidade: resolvido.identidade,
       }),
       config.timeoutMs,
     );
@@ -109,6 +116,7 @@ async function lerUltimas(
   caminhoReal: string,
   n: number,
   ano: number,
+  identidade?: IdentidadeArquivo,
 ): Promise<{
   eventos: import("../parser.js").EventoLog[];
   inicio: number;
@@ -118,7 +126,7 @@ async function lerUltimas(
   // Abre o arquivo PRIMEIRO e lê o tamanho do descritor já aberto
   // (fd.stat): um fs.stat antes do open é TOCTOU — o arquivo poderia
   // ser trocado entre a checagem e a leitura (CodeQL file-system-race).
-  const fd = await fs.open(caminhoReal, "r");
+  const fd = await abrirArquivoVerificado(caminhoReal, identidade);
   try {
     const tamanho = (await fd.stat()).size;
     // Último 1 MB basta para as N últimas linhas na imensa maioria dos
@@ -134,7 +142,7 @@ async function lerUltimas(
     // Remove a última entrada vazia quando o arquivo termina em \n.
     if (linhas.length > 0 && linhas[linhas.length - 1] === "") linhas.pop();
     const ultimas = linhas.slice(-n);
-    const total = await contarLinhas(caminhoReal);
+    const total = await contarLinhas(caminhoReal, identidade);
     const inicioLinha = total < 0 ? 1 : Math.max(1, total - ultimas.length + 1);
     const eventos = agruparEventos(
       ultimas.map((linha, i) => parseLinha(linha, inicioLinha + i, ano)),

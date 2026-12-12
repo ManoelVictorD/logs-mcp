@@ -171,8 +171,8 @@ describe("limites", () => {
     const { texto, cortado } = limitarResposta("x".repeat(200), 100);
     expect(cortado).toBe(true);
     expect(texto).toContain("[resposta cortada no limite de tamanho]");
-    expect(texto.length).toBeGreaterThan(100);
-    expect(texto.length).toBeLessThan(200);
+    // O aviso conta dentro do teto: nunca passa de 100.
+    expect(texto.length).toBeLessThanOrEqual(100);
   });
 
   it("limitarResposta não corta abaixo do teto", () => {

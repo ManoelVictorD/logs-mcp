@@ -83,13 +83,13 @@ export async function rastrearId(args: {
     let cortado = false;
 
     for (const alvo of alvos) {
-      if (totalEncontrado >= limite) break;
       const resultado = await paraCadaEvento(
         alvo.real,
         {
           anoPadrao: anoPadrao(),
           maxLinhas: MAX_LINHAS_RASTREAR,
           timeoutMs: config.timeoutMs,
+          identidade: alvo.identidade,
         },
         (evento) => {
           if (!evento.texto.includes(args.id)) return true;
@@ -100,11 +100,13 @@ export async function rastrearId(args: {
               arquivo: alvo.relativo,
             });
           }
-          return totalEncontrado < limite;
+          // Conta o total real; só coleta até o limite.
+          return true;
         },
       );
       if (resultado.cortadoPorTeto || resultado.cortadoPorTempo) cortado = true;
     }
+    if (totalEncontrado > ocorrencias.length) cortado = true;
 
     // Ordem de tempo (evento sem timestamp vai para o fim).
     ocorrencias.sort((a, b) => {
