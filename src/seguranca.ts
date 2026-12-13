@@ -34,7 +34,7 @@
  * nunca libera nada (OWASP Top 10:2025 A10).
  */
 
-import { promises as fs } from "node:fs";
+import { constants as fsConstants, promises as fs } from "node:fs";
 import * as path from "node:path";
 
 /** Extensões de arquivo de log aceitas. */
@@ -207,29 +207,25 @@ export async function resolverArquivo(
     }
     const dir = permitidos.find((d) => dentroDe(real, d));
     if (dir === undefined) continue;
-    let stat;
-    try {
-      stat = await fs.stat(real);
-    } catch {
-      continue;
-    }
-    if (!stat.isFile()) continue;
     if (!EXTENSOES_PERMITIDAS.has(path.extname(real).toLowerCase())) {
       continue;
     }
-    if (stat.size > config.maxArquivoBytes) {
-      throw new ArquivoMuitoGrandeError();
-    }
-    // Anti-TOCTOU: abre e confere que o descritor é o mesmo arquivo
-    // do realpath (dev+ino). Quem lê depois reabre e reconfere a
-    // identidade — trocar o caminho por symlink para fora entre a
-    // resolução e a leitura passa a ser detectado na abertura.
+    // Anti-TOCTOU (CWE-367): nada é conferido por nome antes de abrir.
+    // Abre primeiro com O_NOFOLLOW (se o caminho virar symlink entre o
+    // realpath e a abertura, o open falha em vez de seguir o link) e
+    // todas as conferências (arquivo regular, tamanho, identidade
+    // dev+ino) são feitas no descritor aberto, via fstat. Quem lê
+    // depois reabre e reconfere a identidade.
     let handle;
     try {
-      handle = await fs.open(real, "r");
+      handle = await fs.open(
+        real,
+        fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW,
+      );
       const aberto = await handle.stat();
-      if (!aberto.isFile() || aberto.dev !== stat.dev || aberto.ino !== stat.ino) {
-        continue;
+      if (!aberto.isFile()) continue;
+      if (aberto.size > config.maxArquivoBytes) {
+        throw new ArquivoMuitoGrandeError();
       }
       return {
         real,
@@ -237,7 +233,8 @@ export async function resolverArquivo(
         diretorio: dir,
         identidade: { dev: aberto.dev, ino: aberto.ino },
       };
-    } catch {
+    } catch (erro) {
+      if (erro instanceof ArquivoMuitoGrandeError) throw erro;
       continue;
     } finally {
       await handle?.close().catch(() => undefined);
