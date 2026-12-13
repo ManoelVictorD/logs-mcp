@@ -187,7 +187,7 @@ nunca o usa para decidir o próprio comportamento.
     auditoria de workflows com zizmor; permissões mínimas no CI.
   - Dependabot (npm + Actions) e secret scanning + push protection
     habilitados no repositório (verificação ao vivo na publicação).
-- **A49 (canary):** PLANTADA 11/12 — URL: http://canarytokens.com/static/about/dt5vyt9kzdwijmeg7m4x71f0n/payments.js, alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial). Canary do tipo credencial continua proibida (tripa o Gitleaks).
+- **A49 (canary):** PLANTADA 11/12 — URL: https://canarytokens.com/static/about/dt5vyt9kzdwijmeg7m4x71f0n/payments.js alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial). Canary do tipo credencial continua proibida (tripa o Gitleaks).
 
 ## 5. Mapeamento OWASP (Top 10:2025 web + API Top 10:2023)
 

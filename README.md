@@ -219,7 +219,7 @@ Definidas e detalhadas em `THREAT-MODEL.md`. Resumo:
   explícitos de dado não confiável, para o agente não confundir dado
   com instrução.
 - **Logs do próprio servidor sem dado sensível** — só tool + status.
-- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/static/about/dt5vyt9kzdwijmeg7m4x71f0n/payments.js — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
+- **Canary token (A49):** tripwire de detecção — https://canarytokens.com/static/about/dt5vyt9kzdwijmeg7m4x71f0n/payments.js — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 
 ## Testes
 
