@@ -4,6 +4,10 @@ Todas as mudanças relevantes deste projeto, em ordem cronológica
 inversa. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Não lançado — auditoria quíntupla 14/12/2026
+
+- FIFO/dispositivo `.log` não trava mais a tool (O_NONBLOCK + recusa de não-regular); Origin só da porta efetiva do servidor; timeout HTTP cobre o handler; rate-limit por cliente+tool e teto rígido de IPs; PORT inválida falha com mensagem clara; catálogo de ameaças reescrito por superfície real.
+
 ## [1.1.0] — 2026-12-08
 
 ### Adicionado

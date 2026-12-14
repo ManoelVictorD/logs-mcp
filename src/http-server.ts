@@ -4,6 +4,7 @@ import {
   StreamableHTTPServerTransport,
   type StreamableHTTPServerTransportOptions,
 } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { criarLimiteIp, hostPermitido, origemLocal, portaValida } from "./http-guard.js";
 import { createServer } from "./server.js";
 import { SERVER_NAME, VERSION } from "./version.js";
 
@@ -23,34 +24,17 @@ import { SERVER_NAME, VERSION } from "./version.js";
  * Limites: corpo da requisição de no máximo 1 MB; timeout de 30 s.
  */
 
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = portaValida(process.env.PORT);
+if (PORT === null) {
+  console.error("[logs-mcp] PORT inválida: informe um inteiro entre 1 e 65535.");
+  process.exit(1);
+}
 const HOST = process.env.HOST ?? "127.0.0.1";
 const MAX_CORPO_BYTES = 1024 * 1024;
 // Flood de initialize (que não passa pelo limitador por tool):
 // teto por IP numa janela de 60 s.
 const MAX_REQUISICOES_MINUTO_IP = 240;
-const requisicoesPorIp = new Map<string, number[]>();
-
-function dentroDoLimiteIp(ip: string): boolean {
-  const agora = Date.now();
-  const recentes = (requisicoesPorIp.get(ip) ?? []).filter(
-    (t) => agora - t < 60_000,
-  );
-  if (recentes.length >= MAX_REQUISICOES_MINUTO_IP) {
-    requisicoesPorIp.set(ip, recentes);
-    return false;
-  }
-  recentes.push(agora);
-  requisicoesPorIp.set(ip, recentes);
-  if (requisicoesPorIp.size > 1000) {
-    for (const [chave, tempos] of requisicoesPorIp) {
-      if (tempos.every((t) => agora - t >= 60_000)) {
-        requisicoesPorIp.delete(chave);
-      }
-    }
-  }
-  return true;
-}
+const dentroDoLimiteIp = criarLimiteIp(MAX_REQUISICOES_MINUTO_IP);
 
 /**
  * Headers de segurança (A7) em TODA resposta, inclusive erros: sem
@@ -68,50 +52,16 @@ const HEADERS_SEGURANCA: Record<string, string> = {
   "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
 };
 
-const HOSTS_LOCAIS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
-
-/**
- * Origens de navegador aceitas: só o próprio servidor local — host
- * loopback E a porta deste servidor. Outra aplicação local (outra
- * porta) não é este servidor e não pode chamar as tools pelo
- * navegador da vítima.
- */
-function origemLocal(origem: string | undefined): boolean {
-  if (origem === undefined) return true; // sem Origin: não é navegador
-  try {
-    const url = new URL(origem);
-    if (!HOSTS_LOCAIS.has(url.hostname)) return false;
-    return url.port === "" || Number(url.port) === PORT;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Host da requisição precisa ser loopback (ou o HOST configurado
- * explicitamente). Sem esta checagem, DNS rebinding sem Origin
- * (Host: evil.com resolvendo para 127.0.0.1) passava direto — a
- * checagem de Origin sozinha não cobre cliente sem navegador.
- */
-function hostPermitido(hostHeader: string | undefined): boolean {
-  if (hostHeader === undefined) return false;
-  const host = hostHeader.startsWith("[")
-    ? hostHeader.slice(0, hostHeader.indexOf("]") + 1)
-    : (hostHeader.split(":")[0] ?? "");
-  if (HOSTS_LOCAIS.has(host)) return true;
-  return HOST !== "0.0.0.0" && HOST !== "::" && host === HOST;
-}
-
 const server = createHttpServer((req, res) => {
   for (const [nome, valor] of Object.entries(HEADERS_SEGURANCA)) {
     res.setHeader(nome, valor);
   }
-  if (!hostPermitido(req.headers.host)) {
+  if (!hostPermitido(req.headers.host, HOST)) {
     res.writeHead(403, { "content-type": "application/json" });
     res.end(JSON.stringify({ erro: "host_nao_permitido" }));
     return;
   }
-  if (!origemLocal(req.headers.origin)) {
+  if (!origemLocal(req.headers.origin, PORT)) {
     res.writeHead(403, { "content-type": "application/json" });
     res.end(JSON.stringify({ erro: "origem_nao_permitida" }));
     return;
@@ -139,12 +89,18 @@ const server = createHttpServer((req, res) => {
     return;
   }
 
+  // Timer cobre corpo E handler (14/12): só limpa no fim da resposta.
   const timer = setTimeout(() => {
-    if (!res.writableEnded) {
+    if (res.writableEnded) return;
+    if (!res.headersSent) {
       res.writeHead(504, { "content-type": "application/json" });
       res.end(JSON.stringify({ erro: "tempo_esgotado" }));
+    } else {
+      res.destroy();
     }
   }, 30_000);
+  res.on("finish", () => clearTimeout(timer));
+  res.on("close", () => clearTimeout(timer));
 
   const partes: Buffer[] = [];
   let tamanho = 0;
@@ -158,7 +114,6 @@ const server = createHttpServer((req, res) => {
     partes.push(chunk);
   });
   req.on("end", () => {
-    clearTimeout(timer);
     if (grandeDemais || res.writableEnded) {
       if (!res.writableEnded) {
         res.writeHead(413, { "content-type": "application/json" });
@@ -183,13 +138,13 @@ const server = createHttpServer((req, res) => {
         const transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: undefined,
         } as unknown as StreamableHTTPServerTransportOptions);
-        const mcpServer = createServer();
+        const mcpServer = createServer(req.socket.remoteAddress ?? "desconhecido");
         await mcpServer.connect(transport);
         await transport.handleRequest(req, res, corpo);
         await mcpServer.close();
       } catch {
         // Erro genérico: nada de detalhe interno na resposta (A8).
-        if (!res.writableEnded) {
+        if (!res.writableEnded && !res.headersSent) {
           res.writeHead(500, { "content-type": "application/json" });
           res.end(JSON.stringify({ erro: "erro_interno" }));
         }
@@ -197,8 +152,7 @@ const server = createHttpServer((req, res) => {
     })();
   });
   req.on("error", () => {
-    clearTimeout(timer);
-    if (!res.writableEnded) {
+    if (!res.writableEnded && !res.headersSent) {
       res.writeHead(400, { "content-type": "application/json" });
       res.end(JSON.stringify({ erro: "requisicao_invalida" }));
     }

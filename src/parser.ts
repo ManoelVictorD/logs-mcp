@@ -18,7 +18,7 @@
  * evento de nível desconhecido com o texto bruto (redigido depois).
  */
 
-import { promises as fsPromises } from "node:fs";
+import { constants as fsConstants, promises as fsPromises } from "node:fs";
 import {
   ArquivoNaoPermitidoError,
   type IdentidadeArquivo,
@@ -340,13 +340,19 @@ export async function abrirArquivoVerificado(
   caminhoReal: string,
   identidade?: IdentidadeArquivo,
 ): Promise<import("node:fs").promises.FileHandle> {
-  const handle = await fsPromises.open(caminhoReal, "r");
-  if (identidade !== undefined) {
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.dev !== identidade.dev || stat.ino !== identidade.ino) {
-      await handle.close().catch(() => undefined);
-      throw new ArquivoNaoPermitidoError();
-    }
+  // O_NONBLOCK + O_NOFOLLOW: FIFO não trava e symlink trocado não é
+  // seguido (14/12). Não-regular é recusado sempre, com ou sem identidade.
+  const handle = await fsPromises.open(
+    caminhoReal,
+    fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK,
+  );
+  const stat = await handle.stat();
+  if (
+    !stat.isFile() ||
+    (identidade !== undefined && (stat.dev !== identidade.dev || stat.ino !== identidade.ino))
+  ) {
+    await handle.close().catch(() => undefined);
+    throw new ArquivoNaoPermitidoError();
   }
   return handle;
 }

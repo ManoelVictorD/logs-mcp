@@ -50,10 +50,11 @@ const limitadorPorTool = criarLimitadorPorTool(120);
 
 function comLimite<A extends Record<string, unknown>>(
   nome: string,
+  cliente: string,
   fn: (args: A) => Promise<CallToolResult>,
 ): (args: A) => Promise<CallToolResult> {
   return async (args: A) => {
-    if (!limitadorPorTool.permitir(nome)) {
+    if (!limitadorPorTool.permitir(nome, cliente)) {
       return errorResult(
         "muitas_requisicoes",
         "Muitas chamadas a esta tool em pouco tempo. Aguarde alguns segundos e tente novamente.",
@@ -63,7 +64,7 @@ function comLimite<A extends Record<string, unknown>>(
   };
 }
 
-export function createServer(): McpServer {
+export function createServer(cliente = "local"): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: VERSION },
     { capabilities: { tools: {} } },
@@ -79,7 +80,7 @@ export function createServer(): McpServer {
       outputSchema: listarLogsOutputSchema,
       annotations: READ_ONLY,
     },
-    comLimite("listar_logs", () => listarLogs()),
+    comLimite("listar_logs", cliente, () => listarLogs()),
   );
 
   server.registerTool(
@@ -92,7 +93,7 @@ export function createServer(): McpServer {
       outputSchema: lerTrechoOutputSchema,
       annotations: READ_ONLY,
     },
-    comLimite("ler_trecho", (args) => lerTrecho(args)),
+    comLimite("ler_trecho", cliente, (args) => lerTrecho(args)),
   );
 
   server.registerTool(
@@ -105,7 +106,7 @@ export function createServer(): McpServer {
       outputSchema: buscarLogsOutputSchema,
       annotations: READ_ONLY,
     },
-    comLimite("buscar_logs", (args) => buscarLogs(args)),
+    comLimite("buscar_logs", cliente, (args) => buscarLogs(args)),
   );
 
   server.registerTool(
@@ -118,7 +119,7 @@ export function createServer(): McpServer {
       outputSchema: resumirLogsOutputSchema,
       annotations: READ_ONLY,
     },
-    comLimite("resumir_logs", (args) => resumirLogs(args)),
+    comLimite("resumir_logs", cliente, (args) => resumirLogs(args)),
   );
 
   server.registerTool(
@@ -131,7 +132,7 @@ export function createServer(): McpServer {
       outputSchema: explicarErroOutputSchema,
       annotations: READ_ONLY,
     },
-    comLimite("explicar_erro", (args) => explicarErro(args)),
+    comLimite("explicar_erro", cliente, (args) => explicarErro(args)),
   );
 
   server.registerTool(
@@ -144,7 +145,7 @@ export function createServer(): McpServer {
       outputSchema: rastrearIdOutputSchema,
       annotations: READ_ONLY,
     },
-    comLimite("rastrear_id", (args) => rastrearId(args)),
+    comLimite("rastrear_id", cliente, (args) => rastrearId(args)),
   );
 
   return server;

@@ -218,9 +218,11 @@ export async function resolverArquivo(
     // depois reabre e reconfere a identidade.
     let handle;
     try {
+      // O_NONBLOCK: FIFO/dispositivo .log não trava o open esperando
+      // escritor (14/12); o fstat abaixo recusa não-regular.
       handle = await fs.open(
         real,
-        fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW,
+        fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK,
       );
       const aberto = await handle.stat();
       if (!aberto.isFile()) continue;
@@ -539,7 +541,7 @@ export function limitarResposta(
  * os testes.
  */
 export function criarLimitadorPorTool(maxPorMinuto: number): {
-  permitir: (tool: string) => boolean;
+  permitir: (tool: string, cliente?: string) => boolean;
   limpar: () => void;
 } {
   const chamadas = new Map<string, number[]>();
@@ -552,25 +554,28 @@ export function criarLimitadorPorTool(maxPorMinuto: number): {
       ? Math.floor(maxPorMinuto)
       : 1;
   return {
-    permitir(tool: string): boolean {
+    permitir(tool: string, cliente = "local"): boolean {
+      // Chave por cliente+tool (14/12, melhoria 6): um cliente HTTP em
+      // loop não consome a cota dos outros. Cliente é truncado.
+      const chave = `${cliente.slice(0, 64)}\0${tool}`;
       const agora = Date.now();
-      if (!chamadas.has(tool) && chamadas.size >= MAX_TOOLS_DISTINTAS) {
+      if (!chamadas.has(chave) && chamadas.size >= MAX_TOOLS_DISTINTAS * 8) {
         for (const [nome, tempos] of chamadas) {
           if (tempos.every((t) => agora - t >= JANELA_MS)) {
             chamadas.delete(nome);
           }
         }
-        if (chamadas.size >= MAX_TOOLS_DISTINTAS) return false;
+        if (chamadas.size >= MAX_TOOLS_DISTINTAS * 8) return false;
       }
-      const recentes = (chamadas.get(tool) ?? []).filter(
+      const recentes = (chamadas.get(chave) ?? []).filter(
         (t) => agora - t < JANELA_MS,
       );
       if (recentes.length >= limite) {
-        chamadas.set(tool, recentes);
+        chamadas.set(chave, recentes);
         return false;
       }
       recentes.push(agora);
-      chamadas.set(tool, recentes);
+      chamadas.set(chave, recentes);
       return true;
     },
     limpar(): void {
