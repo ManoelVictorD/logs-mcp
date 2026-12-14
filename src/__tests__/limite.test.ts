@@ -22,6 +22,32 @@ describe("limitador por tool", () => {
     expect(limitador.permitir("ler_trecho")).toBe(true);
   });
 
+  it("teto de nomes distintos é por cliente e não bloqueia outro cliente", () => {
+    const limitador = criarLimitadorPorTool(1000);
+    let permitidas = 0;
+    for (let i = 0; i < 10000; i += 1) {
+      if (limitador.permitir(`tool${String(i)}`, "cliente-a")) permitidas += 1;
+    }
+    expect(permitidas).toBe(128);
+    // Nome novo para outro cliente continua permitido (teto não é global
+    // de nomes), e nome já conhecido do cliente-a segue a regra de taxa.
+    expect(limitador.permitir("tool10000", "cliente-b")).toBe(true);
+    expect(limitador.permitir("tool0", "cliente-a")).toBe(true);
+  });
+
+  it("teto global de chaves limita a memória mesmo variando o cliente", () => {
+    const limitador = criarLimitadorPorTool(1000);
+    let permitidas = 0;
+    for (let cliente = 0; cliente < 20; cliente += 1) {
+      for (let i = 0; i < 128; i += 1) {
+        if (limitador.permitir(`tool${String(i)}`, `cliente-${String(cliente)}`)) {
+          permitidas += 1;
+        }
+      }
+    }
+    expect(permitidas).toBe(1024);
+  });
+
   it("limpar() zera os contadores", () => {
     const limitador = criarLimitadorPorTool(1);
     expect(limitador.permitir("buscar_logs")).toBe(true);

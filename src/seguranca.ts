@@ -544,38 +544,71 @@ export function criarLimitadorPorTool(maxPorMinuto: number): {
   permitir: (tool: string, cliente?: string) => boolean;
   limpar: () => void;
 } {
-  const chamadas = new Map<string, number[]>();
+  const chamadas = new Map<string, { cliente: string; tempos: number[] }>();
   const JANELA_MS = 60_000;
-  // Teto de nomes distintos: variar o nome da tool não pode furar o
-  // limite nem crescer o mapa sem fim (as tools reais são 6).
-  const MAX_TOOLS_DISTINTAS = 128;
+  // Tetos de nomes distintos: variar o nome da tool não pode furar o
+  // limite nem crescer o mapa sem fim (as tools reais são 6). O teto
+  // é POR CLIENTE — um cliente variando nomes é barrado em 128 — e há
+  // um teto global de chaves (cliente+tool) para limitar a memória
+  // sem que clientes legítimos distintos disputem o mesmo teto de
+  // nomes. Antes o teto global era o único aplicado (128 * 8 = 1024),
+  // então um único cliente aceitava 1024 nomes distintos.
+  const MAX_TOOLS_DISTINTAS_POR_CLIENTE = 128;
+  const MAX_CHAVES = MAX_TOOLS_DISTINTAS_POR_CLIENTE * 8;
   const limite =
     Number.isFinite(maxPorMinuto) && maxPorMinuto > 0
       ? Math.floor(maxPorMinuto)
       : 1;
+  const contarDoCliente = (cliente: string): number => {
+    let total = 0;
+    for (const entrada of chamadas.values()) {
+      if (entrada.cliente === cliente) total += 1;
+    }
+    return total;
+  };
+  const removerExpiradas = (agora: number): void => {
+    for (const [nome, entrada] of chamadas) {
+      if (entrada.tempos.every((t) => agora - t >= JANELA_MS)) {
+        chamadas.delete(nome);
+      }
+    }
+  };
   return {
     permitir(tool: string, cliente = "local"): boolean {
       // Chave por cliente+tool (14/12, melhoria 6): um cliente HTTP em
-      // loop não consome a cota dos outros. Cliente é truncado.
-      const chave = `${cliente.slice(0, 64)}\0${tool}`;
+      // loop não consome a cota dos outros. Cliente e tool são
+      // truncados (nomes reais são curtos; truncar só funde nomes
+      // longos no mesmo balde — fail-closed) e a chave é serializada
+      // para nenhum separador embutido colidir cliente com tool.
+      const clienteLimitado = cliente.slice(0, 64);
+      const chave = JSON.stringify([clienteLimitado, tool.slice(0, 64)]);
       const agora = Date.now();
-      if (!chamadas.has(chave) && chamadas.size >= MAX_TOOLS_DISTINTAS * 8) {
-        for (const [nome, tempos] of chamadas) {
-          if (tempos.every((t) => agora - t >= JANELA_MS)) {
-            chamadas.delete(nome);
+      if (!chamadas.has(chave)) {
+        if (
+          chamadas.size >= MAX_CHAVES ||
+          contarDoCliente(clienteLimitado) >= MAX_TOOLS_DISTINTAS_POR_CLIENTE
+        ) {
+          // Entradas fora da janela não contam para o teto: expurga
+          // antes de recusar, para o teto não virar bloqueio eterno.
+          removerExpiradas(agora);
+          if (
+            chamadas.size >= MAX_CHAVES ||
+            contarDoCliente(clienteLimitado) >=
+              MAX_TOOLS_DISTINTAS_POR_CLIENTE
+          ) {
+            return false;
           }
         }
-        if (chamadas.size >= MAX_TOOLS_DISTINTAS * 8) return false;
       }
-      const recentes = (chamadas.get(chave) ?? []).filter(
+      const recentes = (chamadas.get(chave)?.tempos ?? []).filter(
         (t) => agora - t < JANELA_MS,
       );
       if (recentes.length >= limite) {
-        chamadas.set(chave, recentes);
+        chamadas.set(chave, { cliente: clienteLimitado, tempos: recentes });
         return false;
       }
       recentes.push(agora);
-      chamadas.set(chave, recentes);
+      chamadas.set(chave, { cliente: clienteLimitado, tempos: recentes });
       return true;
     },
     limpar(): void {
