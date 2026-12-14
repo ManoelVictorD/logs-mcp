@@ -15,7 +15,7 @@ import {
 // Regressões da auditoria quíntupla 14/12/2026 (bloco C) — A69.
 const dir = mkdtempSync(join(tmpdir(), "logs-mcp-1412-"));
 process.env.LOGS_MCP_DIRS = dir;
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(() => { rmSync(dir, { recursive: true, force: true }); });
 
 describe("auditoria 14/12 — FIFO não trava", () => {
   it("resolverArquivo recusa FIFO .log sem bloquear", async () => {
@@ -26,7 +26,7 @@ describe("auditoria 14/12 — FIFO não trava", () => {
         () => "resolveu",
         (e: unknown) => (e instanceof ArquivoNaoPermitidoError ? "negado" : "outro-erro"),
       ),
-      new Promise<string>((r) => setTimeout(() => r("travou"), 3000)),
+      new Promise<string>((r) => { setTimeout(() => { r("travou"); }, 3000); }),
     ]);
     expect(resultado).toBe("negado");
   }, 10_000);
@@ -38,7 +38,7 @@ describe("auditoria 14/12 — FIFO não trava", () => {
         () => "abriu",
         (e: unknown) => (e instanceof ArquivoNaoPermitidoError ? "negado" : "outro-erro"),
       ),
-      new Promise<string>((r) => setTimeout(() => r("travou"), 3000)),
+      new Promise<string>((r) => { setTimeout(() => { r("travou"); }, 3000); }),
     ]);
     expect(resultado).toBe("negado");
   }, 10_000);
@@ -65,7 +65,7 @@ describe("auditoria 14/12 — Origin/Host/PORT", () => {
   });
   it("limite por IP tem teto rígido de IPs", () => {
     const limite = criarLimiteIp(240, 3);
-    for (let i = 0; i < 10; i++) expect(limite(`10.0.0.${i}`)).toBe(true);
+    for (let i = 0; i < 10; i++) expect(limite(`10.0.0.${String(i)}`)).toBe(true);
   });
   it("limitador por tool é por cliente", () => {
     const lim = criarLimitadorPorTool(1);

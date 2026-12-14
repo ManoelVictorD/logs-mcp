@@ -99,8 +99,8 @@ const server = createHttpServer((req, res) => {
       res.destroy();
     }
   }, 30_000);
-  res.on("finish", () => clearTimeout(timer));
-  res.on("close", () => clearTimeout(timer));
+  res.on("finish", () => { clearTimeout(timer); });
+  res.on("close", () => { clearTimeout(timer); });
 
   const partes: Buffer[] = [];
   let tamanho = 0;
