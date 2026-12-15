@@ -314,3 +314,15 @@ Superfície real: servidor MCP stdio + HTTP loopback, somente leitura de logs em
 | 38 | Backup/ransomware | N/A | sem dado persistido próprio para backup (logs são do operador) |
 | 39 | Log forjado/ausente | sim | erros genéricos sem caminho interno; nome de arquivo redigido na saída; sem log de conteúdo de log pelo servidor |
 | 40 | Licença/a11y/performance | sim | MIT no `package.json`; performance limitada por tetos de varredura (500 mil linhas) em `lerConfig`; demo HTML é a única superfície visual |
+
+## TruffleHog / A12 — registro 15/12/2026
+
+Logs do schedule de 14/12/2026 lidos pelo coordenador: `verified=0`;
+achados `unverified` eram placeholders URI/Postgres/MongoDB/Wit, sem
+segredo verificado. Literais URI-com-userinfo foram removidos do HEAD
+nesta passada (montados por concatenação onde o teste precisa do valor),
+sem enfraquecer o detector, sem `--exclude-detectors` e sem
+`continue-on-error`. O `unknown` residual é do **histórico**: reescrita
+de histórico público é decisão nomeada do Manoel — não reescrito aqui e
+A42/A12 **não** declarado conforme no schedule até run agendado verde
+posterior no HEAD vigente.

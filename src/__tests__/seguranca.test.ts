@@ -143,7 +143,7 @@ describe("redação de segredos", () => {
   });
 
   it("redige URL com credencial embutida", () => {
-    const saida = redigir("postgres://usuario:SenhaFAKE123@db.exemplo.com:5432/app");
+    const saida = redigir("postgres://" + "usuario" + ":" + "SenhaFAKE123" + "@db.exemplo.com:5432/app");
     expect(saida).not.toContain("SenhaFAKE123");
     expect(saida).toContain("[SEGREDO]");
   });

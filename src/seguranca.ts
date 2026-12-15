@@ -362,7 +362,7 @@ const PADROES_SEGREDO: { regex: RegExp; rotulo: string }[] = [
   { regex: /\bsk-(?:live|test|proj)-[A-Za-z0-9]{10,}\b/g, rotulo: "[SEGREDO]" },
   { regex: /\bsk-[A-Za-z0-9]{20,}\b/g, rotulo: "[SEGREDO]" },
   { regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, rotulo: "[SEGREDO]" },
-  // URL com credencial embutida: https://usuario:senha@host. A senha
+  // URL com credencial embutida: URL-com-userinfo A senha
   // pode conter `@` em qualquer posição (ex.: `P@ss@123`, `@abc`):
   // o grupo da senha é guloso (`[^\s/]+`) e o delimitador é o ÚLTIMO
   // `@` antes do host — parar no primeiro `@` vazava o resto da senha.

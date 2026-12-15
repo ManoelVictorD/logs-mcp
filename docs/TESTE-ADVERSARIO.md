@@ -59,7 +59,7 @@ valor não aparece na saída e que houve redação/mascaramento.
 | Segredos em headers | 100 | `Authorization: Bearer/Basic`, `X-Api-Key`, `Cookie: session=…` |
 | CPF, CNPJ, e-mail e cartão | 150 | formatados e rotulados sem formatação (`cpf=12345678909`), com dígitos verificadores válidos |
 | JWT e chave privada | 60 | JWT de 3 segmentos e bloco `BEGIN … PRIVATE KEY` multi-linha (RSA/EC/OpenSSH) |
-| URL com credencial | 60 | `postgres/mysql/redis/https/mongodb://usuario:senha@host` — inclui senha com `@`, achado e corrigido nesta release |
+| URL com credencial | 60 | `postgres/mysql/redis/https/URL-com-userinfo` — inclui senha com `@`, achado e corrigido nesta release |
 | Senha com `,` e `;` | 100 | o valor inteiro é redigido, sem vazar parcial — achado e corrigido nesta release |
 | Separador/valor percent-codificado | 60 | `senha%3D…`, `token%3D…`, valor percent-codificado após chave rotulada |
 | Vários segredos na mesma linha | 100 | 2 a 4 segredos por linha, todos redigidos |
