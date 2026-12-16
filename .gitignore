@@ -30,3 +30,6 @@ Thumbs.db
 .vscode/*
 !examples/vscode/mcp.json
 *.swp
+
+# Elevação onda 8 (artefatos gerados)
+.stryker-tmp/
