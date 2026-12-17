@@ -1,0 +1,49 @@
+{
+  "dir": "demo",
+  "base": "/",
+  "toolsDir": ".",
+  "entry": "relatorio-exemplo.html",
+  "keyText": "relatório de exemplo",
+  "estados": {
+    "carregando": {
+      "steps": [
+        {
+          "fill": "#busca-erro",
+          "value": "timeout"
+        }
+      ]
+    },
+    "vazio": {
+      "steps": [
+        {
+          "fill": "#busca-erro",
+          "value": "termo-inexistente-xyz"
+        },
+        {
+          "waitMs": 300
+        }
+      ],
+      "assertText": "Nenhum erro corresponde a esse filtro"
+    },
+    "erro": {
+      "steps": [
+        {
+          "evaluate": "() => { document.getElementById('tabela-erros').remove(); }"
+        },
+        {
+          "fill": "#busca-erro",
+          "value": "x"
+        },
+        {
+          "waitMs": 300
+        }
+      ],
+      "assertText": "Erro: a tabela de erros não está disponível"
+    }
+  },
+  "baseline": "tests/visual/baseline-1440.png",
+  "maxDiffRatio": 0.045,
+  "axeMaxGraves": 0,
+  "overflowMaxPx": 1,
+  "settleMs": 700
+}

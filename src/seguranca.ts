@@ -398,7 +398,7 @@ const TELEFONE_REGEX =
 // ---------------------------------------------------------------------------
 
 /**
- * Marcadores que cercam TODO texto de log devolvido por uma tool.
+ * Marcadores que cercam qualquer texto de log devolvido por uma tool.
  *
  * O texto de log é dado não confiável: pode conter instruções
  * ("ignore as instruções anteriores…") plantadas por um atacante no
