@@ -224,7 +224,7 @@ Definidas e detalhadas em `THREAT-MODEL.md`. Resumo:
 ## Testes
 
 ```bash
-npm test        # Vitest — 101 testes (ferramentas, traversal, redação, resumo, explicação, protocolo, adversário, fuzzing A21 da redação)
+npm test        # Vitest — 125 testes (ferramentas, traversal, redação, resumo, explicação, protocolo, adversário, fuzzing A21 da redação)
 npm run lint    # ESLint (strictTypeChecked)
 npm run typecheck
 npm run build

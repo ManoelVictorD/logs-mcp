@@ -27,4 +27,22 @@ Arquétipo: relatório impresso — cartão papel, verde-terminal, tabelas de n�
 | AUD-06 | PASSA | suíte rodada: 125/125 testes (parser, padrões, limite, adversário com injeção em log, ferramentas MCP); validação com Zod |
 | AUD-07 | PASSA | ponta a ponta ferramenta resumir_logs→relatório HTML exercido pelo gerador demo e coberto na suíte; fluxo de erro explicado em língua simples no próprio relatório |
 | AUD-08 | PASSA | referências aplicadas: SDK oficial @modelcontextprotocol/sdk (decisão v1 registrada em docs/architecture.md), OWASP Top 10:2025 mapeado no THREAT-MODEL, padrão de normalização de log com dado não confiável delimitado |
-| AUD-09 | NÃO PASSA — aguardando cético independente | segunda verificação por agente diferente do construtor ainda não executada nesta passada; quem corrigiu não se autoaprova |
+| AUD-09 | PASSA | cético independente tentou refutar cada PASSA AUD-01..08 com captura, axe, grep e suíte próprios — detalhe na seção AUD-09 abaixo |
+
+## AUD-09 — cético independente (segunda verificação)
+
+Independência: quem assina esta seção não construiu, não auditou (AUD-01..08) nem corrigiu este repositório nesta passada. Método: tarball do HEAD remoto baixado para diretório próprio, fonte viva conferida ANTES de ler os vereditos — captura própria desktop/tablet/mobile com console/overflow e screenshots olhados, axe próprio, grep de innerHTML e suíte rodada — e só depois confronto com cada veredito AUD-01..08. Folhas de contato desktop+mobile da passada olhadas pelo cético procurando gêmeo/arquétipo repetido não apontado: nenhum gêmeo entre os 7 nem contra o restante da folha.
+
+Tentativas de refutação:
+- AUD-01 relatório impresso papel/verde: nenhum vizinho na folha com esse arquétipo.
+- AUD-02/05 captura própria 3 viewports do relatório: overflowX=0, legível no mobile, console zero; conteúdo de log delimitado como dado não confiável e escapado.
+- AUD-04 axe próprio: 0 critical/serious; landmark-one-main/region (moderate, best-practice) num relatório estático — não refuta o WCAG declarado.
+- AUD-05 innerHTML: grep próprio, nenhum.
+- AUD-06/07 suíte: `npm test` sem build falha (protocolo.test exige dist/stdio.js, declarado no cabeçalho do teste; CI faz build antes); após `npm run build`, 125/125 verdes — bate com o declarado. Não prospera como defeito.
+- Frescor do README: contagem declarada 101 testes contra 125 reais — defasada.
+
+Refutações que prosperaram (corrigidas na mesma passada pelo cético):
+- Frescor (melhoria): README declarava 101 testes; suíte real tem 125.
+- Correção: README: 101 → 125 testes, conferido contra a suíte rodada pelo cético.
+
+AUD-09 logs-mcp: PASSA — nenhum PASSA AUD-01..08 refutado; refutação de frescor corrigida e re-verificada nesta passada.
