@@ -13,6 +13,7 @@
  * examples/README.md) — nenhum dado real, nenhum segredo real.
  */
 import { mkdtempSync, copyFileSync, writeFileSync, readdirSync } from "node:fs";
+import { TOKENS_CSS } from "./tokens.js";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -135,14 +136,7 @@ async function main(): Promise<void> {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>logs-mcp — relatório de exemplo</title>
 <style>
-  /* Tokens de identidade do logs-mcp (A92): papel quente, verde de
-     terminal contido e laranja de alerta — tipografia mono nos dados. */
-  :root {
-    --papel: #F4F1EA; --cartao: #fffdf8; --tinta: #1f2937; --suave: #4b5563;
-    --verde: #047857; --alerta: #C2410C; --linha: #d8d2c4; --linha-suave: #e5e0d3;
-    --codigo: #ece7d9; --raio: 10px;
-    --fonte: system-ui, sans-serif; --fonte-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
+  ${TOKENS_CSS}
   body { background: var(--papel); color: var(--tinta); font-family: var(--fonte); margin: 0; padding: 2rem; }
   .cartao { background: var(--cartao); border: 1px solid var(--linha); border-left: 6px solid var(--verde); border-radius: var(--raio); padding: 1.5rem; max-width: 860px; margin: 0 auto 1.5rem; }
   h1 { color: var(--verde); margin: 0 0 .25rem; }
