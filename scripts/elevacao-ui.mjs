@@ -134,7 +134,10 @@ try {
     }
     const ratio = diff / (expected.width * expected.height);
     console.log(`visual-regression: diff ${(ratio * 100).toFixed(3)}% (máx ${MAX_DIFF_RATIO * 100}%)`);
-    if (ratio > MAX_DIFF_RATIO) throw new Error(`regressão visual: diff ${(ratio * 100).toFixed(2)}% acima do teto`);
+    if (ratio > MAX_DIFF_RATIO) {
+      writeFileSync(join(process.cwd(), "tests/visual/actual-elevacao.png"), shot);
+      throw new Error(`regressão visual: diff ${(ratio * 100).toFixed(2)}% acima do teto`);
+    }
   }
   console.log("elevacao-ui: OK");
 } finally {

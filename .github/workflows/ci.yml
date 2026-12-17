@@ -283,6 +283,13 @@ jobs:
         env:
           CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
         run: npm run test:ui-elevacao
+      - name: Publicar screenshot real em falha de baseline (elevação)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (pin do actions.lock)
+        with:
+          name: elevacao-actual
+          path: tests/visual/actual-elevacao.png
+          if-no-files-found: ignore
 
   qa-visual:
     name: QA visual (3 viewports, axe, console-zero, estados)
