@@ -174,7 +174,13 @@ function comparaBaseline(shot) {
   const ratio = diff / (expected.width * expected.height);
   const teto = cfg.maxDiffRatio ?? 0.045;
   console.log(`visual-regression: diff ${(ratio * 100).toFixed(3)}% (máx ${(teto * 100).toFixed(1)}%)`);
-  if (ratio > teto) reprova("visual-regression: diff acima do teto");
+  if (ratio > teto) {
+    // Screenshot real ao lado da baseline: o CI publica como artefato para
+    // revisão humana antes de qualquer atualização de baseline.
+    const atual = baselinePath.replace(/baseline-1440\.png$/, "actual-1440.png");
+    writeFileSync(atual, shot);
+    reprova("visual-regression: diff acima do teto");
+  }
 }
 
 async function executaPassos(page, passos = []) {
