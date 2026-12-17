@@ -132,20 +132,23 @@ async function main(): Promise<void> {
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>logs-mcp — relatório de exemplo</title>
 <style>
   body { background: #F4F1EA; color: #1f2937; font-family: system-ui, sans-serif; margin: 0; padding: 2rem; }
   .cartao { background: #fffdf8; border: 1px solid #d8d2c4; border-left: 6px solid #047857; border-radius: 10px; padding: 1.5rem; max-width: 860px; margin: 0 auto 1.5rem; }
   h1 { color: #047857; margin: 0 0 .25rem; }
   h2 { color: #047857; margin-top: 0; }
-  .sub { color: #6b7280; }
-  .etiqueta { display: inline-block; background: #EA580C; color: #fff; border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; font-weight: 700; }
+  .sub { color: #4b5563 /* AUD-04: #6b7280 era 3,91:1; #4b5563 = 6,12:1 */; }
+  .etiqueta { display: inline-block; background: #C2410C; color: #fff /* AUD-04: branco sobre #EA580C = 3,55:1; sobre #C2410C = 5,18:1 */; border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; font-weight: 700; }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #e5e0d3; }
   th { color: #047857; }
   code, pre { background: #ece7d9; border-radius: 6px; }
   pre { padding: 1rem; overflow-x: auto; white-space: pre-wrap; }
-  .rodape { text-align: center; color: #6b7280; font-size: .85rem; }
+  td code { word-break: break-word; }
+  @media (max-width: 640px) { body { padding: 1rem; } .cartao { padding: 1rem; } th, td { padding: .35rem .4rem; } }
+  .rodape { text-align: center; color: #4b5563 /* AUD-04: #6b7280 era 3,91:1; #4b5563 = 6,12:1 */; font-size: .85rem; }
 </style>
 </head>
 <body>
