@@ -12,7 +12,7 @@ import { extname, join, normalize } from "node:path";
 const ROOT = "demo"; // diretório servido, relativo à raiz do repo
 const ENTRY = "relatorio-exemplo.html";
 const BUDGET_BYTES = 8855; // teto de bytes (medido na elevação + margem registrada)
-const BUDGET_MS = 20000; // teto de load (CI frio; medido local bem abaixo)
+const BUDGET_MS = 5000; // teto de load (CI frio; medido local bem abaixo)
 const BASELINE = "tests/visual/baseline.png";
 // Teto cross-env medido: CI (runner) diff 7.162% vs baseline local 0%
 // com a mesma fonte determinística (run 49861721922, 16/12/2026) —

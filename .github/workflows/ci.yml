@@ -39,7 +39,7 @@ jobs:
           node-version: "24.24.0"
           cache: npm
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
@@ -93,7 +93,7 @@ jobs:
           node-version: "24.24.0"
           cache: npm
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: npm audit (nível high ou acima falha o job)
         run: npm audit --audit-level=high
 
@@ -169,7 +169,7 @@ jobs:
           cache: npm
       - name: Instalar dependências e build
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
       - name: Analisar (envia SARIF automaticamente)
         uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
@@ -231,7 +231,7 @@ jobs:
           cache: npm
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Gerar SBOM (CycloneDX)
         run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
@@ -275,7 +275,7 @@ jobs:
         with:
           node-version: 24.24.0
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Confirmar Chrome pré-instalado no runner
         run: |
           command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }
@@ -305,7 +305,7 @@ jobs:
         with:
           node-version: 24.24.0
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Confirmar Chrome pré-instalado no runner
         run: |
           command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }

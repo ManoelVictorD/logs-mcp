@@ -11,6 +11,9 @@ on:
   schedule:
     # Segundas, 03:30 UTC
     - cron: "30 3 * * 1"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

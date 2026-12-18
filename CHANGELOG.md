@@ -1,5 +1,10 @@
 # Changelog — logs-mcp
 
+## [Não publicado]
+
+### Adicionado
+- Elevações ESP-01–21 aplicadas (especialistas 2026-12-18): documentação de produto/arquitetura/privacidade/SLO/rollback, release fechada com SBOM e atestação, acessibilidade de teclado, lint/format reais e dependências vigiadas.
+
 Todas as mudanças relevantes deste projeto, em ordem cronológica
 inversa. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
