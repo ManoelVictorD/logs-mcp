@@ -34,9 +34,9 @@
  * nunca libera nada (OWASP Top 10:2025 A10).
  */
 
+import { MARCADOR_LOG_FIM, MARCADOR_LOG_INICIO, redigir } from "./redacao.js";
 import { constants as fsConstants, promises as fs } from "node:fs";
 import * as path from "node:path";
-import { MARCADOR_LOG_FIM, MARCADOR_LOG_INICIO, redigir } from "./redacao.js";
 
 /** Extensões de arquivo de log aceitas. */
 export const EXTENSOES_PERMITIDAS = new Set([
