@@ -38,3 +38,31 @@ superfície inexistente nomeada.
 
 Reverificação: reauditoria mecânica `--only logs-mcp` e CI do novo HEAD após o push;
 divergência reabre o departamento na mesma frente (ciclo reprovar→corrigir→publicar→CI→reauditar).
+
+## Correção CodeQL js/file-system-race — 2026-12-19 (auditoria recorrente 04:40)
+
+HEAD base auditado (remoto, antes deste commit): `f34f0c15bfefe8766efcd62f8b5078a9ac59075c`.
+Alerta CodeQL #18 (`js/file-system-race`, CWE-367) em
+`scripts/format-check.mjs`: checagem `statSync(p)` seguida de leitura
+`readFileSync(p)` pelo caminho. Correção aplicada também a
+`scripts/lint-real.mjs`, mesma classe: abertura única com `openSync(p, 'r')`,
+tipo por `fstatSync(fd)`, leitura `readFileSync(fd, 'utf8')` e fechamento em
+`finally`. Especialistas envolvidos: ESP-11/ESP-12 (a janela TOCTOU some
+porque checagem e leitura passam a ser o mesmo descritor aberto), ESP-14
+(regressão real em `src/__tests__/format-check-race.test.ts`, 4 testes executando os scripts em árvore
+temporária limpa, suja e com link simbólico) e ESP-17 (padrão antigo travado
+fora por teste, sem dispensa de alerta e sem enfraquecer gate). Evidência:
+suíte completa 135/135 testes, `format ok: 51 arquivos`,
+`lint ok: 7 arquivos`, typecheck e lint limpos.
+
+| Auditor | Veredito | Evidência desta passada |
+|---|---|---|
+| AUD-01 | PASSA | diff restrito a scripts, teste e docs; identidade visual intocada |
+| AUD-02 | PASSA | nenhuma tela alterada; saída e código de saída dos gates preservados e provados pela regressão |
+| AUD-03 | PASSA | interface dos gates inalterada, exercida em árvore temporária limpa e suja |
+| AUD-04 | PASSA | sem superfície de acessibilidade ou performance alterada; nenhuma dependência nova |
+| AUD-05 | PASSA | front-end e console intocados; nenhum padrão proibido novo |
+| AUD-06 | PASSA | TOCTOU eliminado por descritor único com fechamento em `finally`; suíte 135/135 verde |
+| AUD-07 | PASSA | gates ponta a ponta: limpo aprova, sujo reprova com saída 1 nos três defeitos exercidos |
+| AUD-08 | PASSA | recomendação oficial CodeQL/CWE-367 aplicada: descritor em vez de caminho entre checagem e uso |
+| AUD-09 | PASSA | grep cético sem checagem por caminho nos dois scripts e suíte completa rodada após a correção |

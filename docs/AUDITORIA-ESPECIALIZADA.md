@@ -46,3 +46,40 @@ Refutações que prosperaram (corrigidas na mesma passada pelo cético):
 - Correção: README: 101 → 125 testes, conferido contra a suíte rodada pelo cético.
 
 AUD-09 logs-mcp: PASSA — nenhum PASSA AUD-01..08 refutado; refutação de frescor corrigida e re-verificada nesta passada.
+
+## Correção CodeQL js/file-system-race — 2026-12-19 (auditoria recorrente 04:40)
+
+HEAD base auditado (remoto, antes deste commit): `f34f0c15bfefe8766efcd62f8b5078a9ac59075c`.
+Alerta CodeQL #18 (`js/file-system-race`, CWE-367, aberto nesse HEAD):
+`scripts/format-check.mjs` checava `statSync(p).isDirectory()` na linha 8 e
+depois lia `readFileSync(p, 'utf8')` pelo caminho na linha 10, janela TOCTOU
+entre checar e usar. Correção no código, sem dispensa de alerta e sem
+enfraquecer detector, gate ou orçamento: cada entrada é aberta uma única vez
+com `openSync(p, 'r')`, o tipo vem de `fstatSync(fd)`, a leitura é
+`readFileSync(fd, 'utf8')` no mesmo descritor e o descritor fecha em
+`finally { closeSync(fd); }`, inclusive antes de recursar em diretório.
+Link simbólico continua seguido pelo descritor aberto, como antes. A mesma
+classe foi corrigida na mesma passada em `scripts/lint-real.mjs`, que tinha o
+mesmo padrão checar-pelo-caminho e ler-pelo-caminho.
+
+Regressão real em `src/__tests__/format-check-race.test.ts` (4 testes): executa os dois scripts de
+verdade em árvore temporária, aprova árvore limpa aninhada com link
+simbólico, reprova espaço no fim de linha, arquivo sem quebra final e padrão
+proibido no lint, e trava o retorno de `statSync`/`existsSync`/leitura por
+caminho nos dois scripts. Evidência local desta passada: suíte completa
+135/135 testes, `format ok: 51 arquivos`, `lint ok: 7 arquivos`,
+typecheck e lint do repositório limpos. O estado do alerta após o push é
+conferido na API do GitHub e reportado ao coordenador; nenhuma superfície
+visual, de API ou de dados foi alterada nesta correção.
+
+| Auditor | Veredito | Evidência desta passada |
+|---|---|---|
+| AUD-01 | PASSA | diff restrito a scripts, teste e docs; identidade e layout intocados, veredito anterior mantido sem regressão visual possível |
+| AUD-02 | PASSA | nenhuma tela ou texto público alterado; scripts seguem imprimindo o mesmo resultado e código de saída, provado pela regressão executando os scripts |
+| AUD-03 | PASSA | fluxo de uso dos gates inalterado (`format-check` e `lint-real` com mesma interface e mensagens), exercido em árvore temporária limpa e suja |
+| AUD-04 | PASSA | acessibilidade e performance sem superfície alterada; leitura por descritor não adiciona dependência nem custo por arquivo além da abertura já necessária |
+| AUD-05 | PASSA | console e front-end intocados; nenhum `innerHTML` novo; scripts sem saída nova além das mensagens já existentes |
+| AUD-06 | PASSA | segurança do caminho corrigido: abertura única, decisão e leitura no descritor, fechamento em `finally`; suíte 135/135 verde |
+| AUD-07 | PASSA | ponta a ponta dos gates provada: árvore limpa aprova, espaço final, falta de quebra e padrão proibido reprovam com saída 1 |
+| AUD-08 | PASSA | recomendação oficial do CodeQL para CWE-367 aplicada literalmente: descritor em vez de nome de arquivo entre checagem e uso |
+| AUD-09 | PASSA | re-verificação cética nesta passada: grep sem `statSync`/`existsSync`/leitura por caminho nos dois scripts, regressão nomeada pelo alerta #18 e suíte completa rodada após a correção |
