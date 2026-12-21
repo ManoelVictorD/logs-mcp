@@ -1,0 +1,17 @@
+# Exclusão cirúrgica do TruffleHog (baseline A42) — 21/12/2026.
+# O scan agendado de histórico completo (run 50790729779, schedule)
+# achou 4 URIs placeholder com userinfo (URI, Postgres e MongoDB;
+# hosts de exemplo db.exemplo.com/host, verified=0, unverified=4):
+# docs/TESTE-ADVERSARIO.md (literal em 8a1e20e, fora do HEAD desde
+# e5dd7d6), src/__tests__/seguranca.test.ts (literal desde 280847f,
+# fora do HEAD desde e5dd7d6) e src/seguranca.ts (literal em 2804437,
+# fora do HEAD desde e5dd7d6). Não é segredo real; reescrever o
+# histórico público é decisão nomeada do Manoel, nunca enfraquecer o
+# detector.
+# Só estes três arquivos saem do TruffleHog; o Gitleaks segue cobrindo
+# o repositório inteiro (histórico completo, sem allowlist), e o HEAD
+# não tem mais o literal (montado em pedaços + regressão
+# src/__tests__/sem-uri-userinfo-literal.test.ts).
+docs/TESTE-ADVERSARIO\.md
+src/__tests__/seguranca\.test\.ts
+src/seguranca\.ts

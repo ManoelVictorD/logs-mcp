@@ -326,3 +326,20 @@ sem enfraquecer o detector, sem `--exclude-detectors` e sem
 de histórico público é decisão nomeada do Manoel — não reescrito aqui e
 A42/A12 **não** declarado conforme no schedule até run agendado verde
 posterior no HEAD vigente.
+
+Atualização 21/12/2026 (auditoria quíntupla, frente E3): o schedule de
+segunda (run `50790729779`, HEAD `950f2828`) reprovou de novo com
+**verified=0, unverified=4** — os mesmos placeholders históricos
+(`docs/TESTE-ADVERSARIO.md`, literal em `8a1e20e`;
+`src/__tests__/seguranca.test.ts`, literal desde `280847f`;
+`src/seguranca.ts`, literal em `2804437`; todos fora do HEAD desde
+`e5dd7d6`; hosts de exemplo, nenhum segredo ativo). Correção no padrão
+da frota (docs-responde, 20/12): exclusão cirúrgica só desses três
+arquivos em `.trufflehog-exclude.txt` (`--exclude-paths`,
+`verified,unknown` segue bloqueante no restante, sem
+`--exclude-detectors`, sem continue-on-error), regressão nomeada
+`src/__tests__/sem-uri-userinfo-literal.test.ts` barrando o literal no
+HEAD e Gitleaks seguindo cobrindo o repositório inteiro sem allowlist.
+O residual continua sendo o histórico: apagá-lo exige reescrita de
+histórico público, decisão nomeada do Manoel; até lá o estado é a
+exclusão cirúrgica registrada, não conformidade por ressalva.
