@@ -61,7 +61,7 @@ describe("ESP-14 carga/estresse/soak/spike sobre o artefato servido", () => {
     await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
     base = `http://127.0.0.1:${String((servidor.address() as { port: number }).port)}`;
   });
-  afterAll(async () => { await new Promise<void>((r) => servidor.close(() => r())); });
+  afterAll(async () => { await new Promise<void>((r) => servidor.close(() => { r(); })); });
   async function rajada(total: number, concorrencia: number) {
     const tempos: number[] = []; let erros = 0; let proximo = 0;
     async function trabalhador() {
@@ -110,9 +110,9 @@ describe("ESP-14 backup/restore", () => {
   it("roundtrip: serializar, apagar, restaurar e conferir identico", () => {
     const estado = { versao: 1, itens: [{ id: 1, nome: "exemplo" }], atualizadoEm: "2026-12-21" };
     const backup = JSON.stringify(estado);
-    const restaurado = JSON.parse(backup);
+    const restaurado = JSON.parse(backup) as typeof estado;
     expect(restaurado).toEqual(estado);
-    expect(() => JSON.parse("{invalido")).toThrow();
+    expect(() => { JSON.parse("{invalido"); }).toThrow();
   });
   it("produto expoe exportar/importar ou persistencia restauravel", () => {
     expect(/exportar|importar|backup|restore|restaurar|localStorage|sessionStorage/i.test(codigo)).toBe(true);
