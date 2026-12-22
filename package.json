@@ -47,6 +47,7 @@
     "build": "tsc -p tsconfig.build.json",
     "demo": "npm run build && node dist/demo.js",
     "lint": "eslint src",
+    "design-lint": "node scripts/design-lint.mjs",
     "start": "node dist/stdio.js",
     "start:http": "node dist/http-server.js",
     "test": "vitest run",
