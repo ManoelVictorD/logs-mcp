@@ -1,6 +1,8 @@
 # Changelog — logs-mcp
 
 ## [Não publicado]
+### Segurança
+- hono atualizado para a linha corrigida (override `^4.13.26`, GHSA-fchq-xxfc-3c5m), fechando o alerta do Dependabot.
 
 ### Adicionado
 - Elevações ESP-01–21 aplicadas (especialistas 2026-12-18): documentação de produto/arquitetura/privacidade/SLO/rollback, release fechada com SBOM e atestação, acessibilidade de teclado, lint/format reais e dependências vigiadas.
