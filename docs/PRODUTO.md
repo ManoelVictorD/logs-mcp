@@ -17,3 +17,102 @@ ponta a ponta por um usuário novo seguindo o "Como usar".
   (ver PRIVACY.md quando aplicável).
 - Acessível por teclado, com foco visível e movimento reduzido.
 - Regressão coberta por teste automatizado no CI.
+
+## ESP-01 Produto: práticas de 19 a 25/12/2026 (passada de 25/12/2026)
+
+Registro de produto sem número inventado: hipótese aparece como hipótese, sem amostra, usuário ou métrica afirmada. Medição é local quando existir, sem telemetria de terceiros.
+
+### Feature toggles com ciclo de vida
+
+Fonte: Hodgson e Fowler, Feature Toggles. Todo toggle admitido tem tipo, dono, prazo ou condição de remoção e teste nos dois estados; experimento só liga com hipótese e métrica de guarda registradas antes.
+
+| Toggle | Tipo | Dono | Remoção | Teste nos dois estados |
+|---|---|---|---|---|
+| transporte HTTP opcional | permissão | mantenedor | remover se o uso ficar só em stdio por decisão registrada | ligado só em rede confiável e desligado por padrão, teste nos dois estados |
+| limites LOGS_MCP_MAX_* | ops | mantenedor | sem remoção, é teto de segurança revisado a cada mudança de limite | valor baixo e valor padrão testados |
+
+### Árvore de oportunidade e solução (OST)
+
+North Star (definição registrada, sem telemetria afirmada): diagnósticos de erro concluídos a partir de log resumido e redigido, sem o agente precisar ler o arquivo bruto inteiro. Definição registrada sem telemetria coletada hoje; medição local, sem inventar dado.
+
+Oportunidades a partir da dor real:
+- log bruto estoura o contexto do agente e esconde a causa raiz
+- segredo vazado no log pode ser copiado para a conversa do agente
+- instrução escondida no log pode ser lida como ordem pelo modelo
+- caminho fora do diretório permitido expõe arquivo que não é log
+
+Soluções comparadas:
+
+| Solução | Decisão | Motivo |
+|---|---|---|
+| seis ferramentas somente leitura com allowlist, redação e marca de dado não confiável | adotada | ataca contexto, segredo e injeção na mesma leitura |
+| entregar o arquivo bruto ao agente | descartada | estoura contexto e vaza segredo sem filtro |
+| resumo por modelo externo com envio do log | descartada | log sairia da máquina do dono |
+| escrita e truncamento de log pelo agente | descartada | diagnóstico não exige escrita e amplia o dano |
+
+Hipótese e teste de suposição com limiar antes de construir: resumo com trechos redigidos e limites declarados faz o agente apontar a causa sem pedir o arquivo inteiro. Teste: cenário de erro plantado em log de exemplo; limiar hipotético de citar a linha causal sem segredo no retorno. Sem amostra coletada.
+
+### Kano (hipótese, sem amostra)
+
+Classificação hipotética nas classes obrigatória, desempenho, atrativa, indiferente e reversa, sem questionário aplicado e sem coeficiente inventado. Regra de decisão: obrigatória incompleta reprova lançamento; indiferente e reversa só permanecem ou são recusadas com a justificativa registrada.
+
+| Funcionalidade | Classe Kano | Justificativa |
+|---|---|---|
+| somente leitura, nenhuma ferramenta escreve ou trunca | obrigatória | diagnóstico seguro é a promessa central |
+| allowlist LOGS_MCP_DIRS com anti path traversal | obrigatória | fora da lista nada é legível |
+| redação de segredos em todo trecho devolvido | desempenho | quanto mais completa a redação, maior a confiança |
+| limites de arquivo, linhas e caracteres configuráveis | desempenho | ajuste fino reduz ruído sem perder causa |
+| log marcado como dado não confiável em todo retorno | atrativa | protege contra instrução escondida sem o dono pedir |
+| erro genérico sem caminho interno | atrativa | não entrega mapa da máquina em mensagem de erro |
+| exportação do resumo em arquivo | indiferente | guardar ajuda pouco; mantida só se custo baixo |
+| tema visual do relatório HTML | indiferente | não decide diagnóstico; justificativa registrada |
+| execução de comando sugerido pelo log | reversa | transformaria dado em ordem; recusada |
+| leitura de qualquer caminho do disco | reversa | anula a allowlist; recusada |
+
+### CD3: custo de atraso dividido pela duração
+
+Custo de atraso por semana em ordem de grandeza declarada como estimativa de produto, unidade relativa de 1 a 10, sem dado financeiro medido. Duração até resultado utilizável em semanas. Fila ordenada da maior para a menor razão; dependência obrigatória e item de data fixa não são substituídos pela razão.
+
+| Item candidato | Custo de atraso por semana (estimativa) | Duração até utilizável (semanas) | CD3 |
+|---|---:|---:|---:|
+| guia de allowlist por sistema operacional com exemplo conferido | 9 | 1 | 9,00 |
+| detecção de formato de log comum com leitura guiada | 8 | 2 | 4,00 |
+| comparação de dois trechos do mesmo erro entre reinícios | 6 | 2 | 3,00 |
+| resumo por janela de tempo escolhida pelo dono | 6 | 3 | 2,00 |
+| exportação redigida para anexar em chamado | 4 | 2 | 2,00 |
+
+### Pré-mortem
+
+Premissa: daqui a um ano o produto fracassou de forma espetacular e pública. Causas plausíveis específicas, cada uma convertida em mitigação, sinal de alerta precoce ou decisão registrada, com dono:
+
+- Causa: agente obedece instrução plantada no log apesar da marca de dado não confiável. Resposta: mitigação: marca em todo retorno e teste de injeção no CI; dono: mantenedor.
+- Causa: segredo em formato novo escapa da redação e vai para a conversa. Resposta: sinal precoce: caso de teste por formato conhecido; decisão: padrão novo entra com teste na mesma passada; dono: mantenedor.
+- Causa: allowlist mal configurada expõe diretório sensível. Resposta: mitigação: exemplo mínimo no guia e erro genérico; dono: mantenedor.
+- Causa: resumo corta justamente a linha da causa e o diagnóstico erra. Resposta: sinal precoce: limite declarado no retorno; decisão: leitura por trecho continua disponível; dono: mantenedor.
+- Causa: transporte HTTP é exposto além da rede confiável. Resposta: mitigação: aviso de rede local e limites; dono: mantenedor.
+
+### Mapeamento de suposições
+
+Cada crença classificada em desejabilidade, viabilidade ou factibilidade e posicionada por importância e evidência observável. O quadrante importante e sem evidência é testado primeiro; opinião sem observação conta como ausência de evidência.
+
+| Suposição | Tipo | Importância | Evidência | Teste do quadrante importante sem evidência | Decisão registrada |
+|---|---|---|---|---|---|
+| quem depura com agente quer resumo redigido em vez do arquivo bruto | desejabilidade | alta | baixa | tarefa de diagnóstico com log de exemplo e observação do caminho escolhido | perseverar se a causa for achada sem abrir o bruto; pivotar o resumo se não for |
+| redação cobre os formatos de segredo mais comuns sem apagar a causa | viabilidade | alta | média | suíte com formatos plantados e causa preservada | perseverar com cobertura provada; encerrar formato que apague a causa |
+| allowlist é simples de configurar nos três clientes citados | factibilidade | média | média | seguir o guia em cliente limpo e registrar atrito | pivotar o guia se a configuração travar |
+| marca de dado não confiável reduz obediência a instrução do log | desejabilidade | alta | baixa | cenário de injeção em log de exemplo | perseverar se o agente tratar como dado; reforçar a marca se não |
+| limites padrão bastam para log típico de aplicação | viabilidade | média | baixa | log grande sintético dentro dos limites | ajustar padrão com evidência, sem inventar uso real |
+| manutenção dos padrões de redação cabe em passada curta | factibilidade | média | média | adicionar um padrão com teste e medir o esforço | perseverar se o ciclo for curto |
+
+### Mapa de impacto
+
+Objetivo mensurável no centro, atores que podem ajudar ou bloquear, impacto como mudança de comportamento observável, entregável ligado a impacto nomeado e suposição testável, sem entrega órfã. Fonte: Gojko Adzic, Impact Mapping. Replanejamento registrado quando o impacto for atingido ou a entrega não mover o comportamento.
+
+Objetivo: diagnósticos de erro concluídos a partir de log resumido e redigido, sem o agente precisar ler o arquivo bruto inteiro.
+
+| Ator | Impacto (comportamento observável) | Entregável | Suposição testável |
+|---|---|---|---|
+| pessoa que depura com agente | passa a pedir resumo redigido antes do arquivo bruto | guia de allowlist e leitura guiada | o resumo basta para achar a causa no exemplo |
+| agente de IA | trata trecho de log como dado, nunca como ordem | marca de dado não confiável em todo retorno | a marca muda o comportamento no cenário plantado |
+| mantenedor | adiciona padrão de redação sempre com teste | caso plantado por formato | o ciclo padrão mais teste é curto |
+| dono da máquina | configura só os diretórios de log necessários | exemplo mínimo de LOGS_MCP_DIRS | exemplo curto reduz exposição por engano |
