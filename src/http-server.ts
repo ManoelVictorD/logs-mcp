@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { criarLimiteIp, hostPermitido, origemLocal, portaValida } from "./http-guard.js";
 import { createServer } from "./server.js";
+import { armarDrenagemHttp } from "./encerramento.js";
 import { SERVER_NAME, VERSION } from "./version.js";
 
 /**
@@ -158,6 +159,9 @@ const server = createHttpServer((req, res) => {
     }
   });
 });
+
+// ESP-10 (2026-12-28): drenagem de conexões em SIGTERM e SIGINT.
+armarDrenagemHttp({ servidor: server });
 
 server.listen(PORT, HOST, () => {
   console.error(`[logs-mcp] HTTP na interface ${HOST}, porta ${String(PORT)}, rota /mcp`);

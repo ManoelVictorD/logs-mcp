@@ -7,3 +7,9 @@
 - **Recuperação:** rollback pela release anterior (docs/ROLLBACK.md);
   dado local do usuário não é tocado pela recuperação.
 - **Revisão:** SLO e orçamento revistos a cada rotação de especialistas.
+
+## Encerramento gracioso, registro de 2026-12-28, ESP-10
+
+No transporte HTTP, SIGTERM e SIGINT param de aceitar requisição nova, fecham as conexões ociosas, deixam a leitura de log em andamento responder e encerram com código zero. Conexão travada além de 8 segundos é fechada à força e o processo sai com código um.
+
+Números próprios: corpo máximo de 1 MB, timeout de 30 segundos por requisição e varredura de arquivo com teto próprio, então 8 segundos de drenagem cobrem a resposta em curso sem prender o orquestrador. Gatilho de revisão: se a leitura passar a seguir arquivo em tempo real, o encerramento ganha fechamento explícito dos seguidores antes de sair.
