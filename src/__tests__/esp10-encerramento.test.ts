@@ -87,7 +87,11 @@ describe("ESP-10 drenagem do HTTP de logs", () => {
         exit: vi.fn(),
       };
       armarDrenagemHttp({
-        servidor: { close: (cb: (e?: Error) => void) => cb() },
+        servidor: {
+          close: (cb: (e?: Error) => void) => {
+            cb();
+          },
+        },
         processo,
       });
       ouvintes.get("SIGTERM")?.();
