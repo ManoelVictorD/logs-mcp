@@ -29,7 +29,9 @@ function montar(opcoes: { fechaSozinho: boolean; seletivo: boolean }) {
     servidor,
     prazoMs: 40,
     processo,
-    avisar: (m) => avisos.push(m),
+    avisar: (m) => {
+      avisos.push(m);
+    },
   });
   return { ouvintes, processo, servidor, avisos, drenar };
 }
@@ -78,10 +80,15 @@ describe("ESP-10 drenagem do HTTP de logs", () => {
     const erro = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       const ouvintes = new Map<string, () => void>();
-      const processo = { once: (s: string, f: () => void) => ouvintes.set(s, f), exit: vi.fn() };
+      const processo = {
+        once: (s: string, f: () => void) => {
+          ouvintes.set(s, f);
+        },
+        exit: vi.fn(),
+      };
       armarDrenagemHttp({
         servidor: { close: (cb: (e?: Error) => void) => cb() },
-        processo: processo as never,
+        processo,
       });
       ouvintes.get("SIGTERM")?.();
       expect(processo.exit).toHaveBeenCalledWith(0);
