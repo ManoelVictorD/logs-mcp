@@ -78,3 +78,32 @@ Base relida no remoto antes da edição: `d8d529d48aa2` (`d8d529d48aa2dbdc462114
 ## ESP-08 a ESP-14, passada de 2026-12-28, frente B
 
 Vereditos amarrados ao HEAD base `ee96d05f1bc0ad0bec21e683571b6321efc48c35` relido no remoto antes da edição. ESP-08 N/A nomeado: servidor MCP em TypeScript, sem desktop Electron. ESP-09 N/A nomeado: nenhum firmware ou dispositivo, a leitura é de arquivo de log na máquina de quem opera. ESP-10 PASSA: drenagem do HTTP com prazo de 8 segundos, ligada no servidor e provada por teste. ESP-11 N/A nomeado após busca no código: nenhuma ferramenta aceita destino de redirecionamento. ESP-12 PASSA: docs/BUILD-CONFIG.md amarrado às ferramentas reais do CI. ESP-13 PASSA: encarregado do artigo 41 indicado no PRIVACY.md a partir do fluxo de log com redação. ESP-14 PASSA: teste de lista de verificação sobre a redação de segredo e dado pessoal.
+
+## ESP-15 a ESP-21 (2026-12-29)
+
+| Prática | Veredito | Registro |
+|---|---|---|
+| ESP-15 imagem responsiva | N/A | Relatório de exemplo sem imagem de conteúdo |
+| ESP-16 título por vista | PASSA | Título descritivo do relatório conferido |
+| ESP-17 exceção não ignorada | PASSA | Avisos nomeados e fechamentos justificados |
+| ESP-18 ambiente documentado | PASSA | .env.example completado e .gitignore fechado |
+| ESP-19 revisão de dependência | PASSA | Conferida no CI, severidade alta bloqueia |
+| ESP-20 alerta acionável | PASSA | Critério próprio no docs/SLO.md |
+| ESP-21 esquema de dados de modelo | N/A | Redação por padrão, sem modelo servido |
+
+A única página é o relatório de exemplo gerado pela demonstração,
+feito de texto e tabelas de log resumido, sem imagem de conteúdo
+para srcset e sizes (ESP-15). O título desse relatório já o nomeia
+como relatório de exemplo do logs-mcp, único na vista única
+(ESP-16). As capturas vazias da QA visual viraram aviso nomeado, e
+os dois fechamentos de arquivo que descartavam o erro ganharam
+justificativa no lugar, porque o veredito que importa é o de acesso
+(ESP-17). O .env.example foi completado com as variáveis das
+ferramentas de verificação e o .gitignore passou a barrar qualquer
+variante do .env, com o exemplo preservado (ESP-18). Revisão de
+dependência conferida no CI com bloqueio em severidade alta, pull
+request apenas e SHA completo (ESP-19). O critério de chamado do SLO
+é o vazamento sem redação e a leitura fora dos diretórios permitidos
+(ESP-20). A redação de segredo segue padrão declarado e o resumo é
+regra determinística, sem treino nem inferência, logo sem esquema de
+modelo (ESP-21).

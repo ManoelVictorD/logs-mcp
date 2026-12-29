@@ -136,8 +136,8 @@ async function esperaChave(page) {
 }
 
 async function estabiliza(page) {
-  await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}" }).catch(() => {});
-  await page.evaluate(() => document.fonts.ready).catch(() => {});
+  await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}" }).catch((erro) => console.warn("[qa-visual] estilo de estabilizacao nao aplicado:", erro.message));
+  await page.evaluate(() => document.fonts.ready).catch((erro) => console.warn("[qa-visual] espera das fontes falhou:", erro.message));
   await page.waitForTimeout(200);
 }
 
@@ -202,7 +202,7 @@ async function executaPassos(page, passos = []) {
 
 async function assertTextoVisivel(page, texto, rotulo) {
   // Esperar o texto aparecer (montagem/recuperação assíncrona) até 10 s.
-  await page.waitForFunction((t) => document.body && document.body.innerText.includes(t), texto, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction((t) => document.body && document.body.innerText.includes(t), texto, { timeout: 10000 }).catch((erro) => console.warn(`[qa-visual] texto do estado ${rotulo} nao apareceu na espera:`, erro.message));
   const ok = await page.evaluate((t) => {
     const els = [...document.querySelectorAll("body *")];
     return els.some((el) => el.children.length === 0 && el.textContent.includes(t)
@@ -284,7 +284,7 @@ try {
     await page.waitForFunction((s) => {
       const el = document.querySelector(s);
       return !el || el.getClientRects().length === 0 || getComputedStyle(el).display === "none" || el.hidden;
-    }, seletor, { timeout: 15000 }).catch(() => {});
+    }, seletor, { timeout: 15000 }).catch((erro) => console.warn("[qa-visual] espera do elemento sumir falhou:", erro.message));
     const sumiu = await page.evaluate((s) => {
       const el = document.querySelector(s);
       return !el || el.getClientRects().length === 0 || getComputedStyle(el).display === "none" || el.hidden;
@@ -314,7 +314,7 @@ try {
       const script = estados.erro.initScript.trim();
       await page.addInitScript(script.startsWith("()") ? `(${script})()` : script);
     }
-    await page.goto(url, { waitUntil: "load", timeout: 30000 }).catch(() => {});
+    await page.goto(url, { waitUntil: "load", timeout: 30000 }).catch((erro) => console.warn("[qa-visual] navegacao falhou, seguindo para a leitura da tela:", erro.message));
     await page.waitForTimeout(cfg.settleMs ?? 700);
     if (estados.erro.steps) await executaPassos(page, estados.erro.steps);
     await page.waitForTimeout(400);

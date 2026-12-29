@@ -240,7 +240,7 @@ export async function resolverArquivo(
       if (erro instanceof ArquivoMuitoGrandeError) throw erro;
       continue;
     } finally {
-      await handle?.close().catch(() => undefined);
+      await handle?.close().catch(() => undefined); // fechamento no finally: falha ao fechar não muda o veredito de acesso já tomado (ESP-17, 2026-12-29)
     }
   }
   throw new ArquivoNaoPermitidoError();

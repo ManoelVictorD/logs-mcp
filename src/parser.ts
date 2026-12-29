@@ -351,7 +351,7 @@ export async function abrirArquivoVerificado(
     !stat.isFile() ||
     (identidade !== undefined && (stat.dev !== identidade.dev || stat.ino !== identidade.ino))
   ) {
-    await handle.close().catch(() => undefined);
+    await handle.close().catch(() => undefined); // fechamento de descarte: o erro que importa é o ArquivoNaoPermitidoError lançado logo abaixo (ESP-17, 2026-12-29)
     throw new ArquivoNaoPermitidoError();
   }
   return handle;

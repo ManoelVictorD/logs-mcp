@@ -33,3 +33,8 @@ Thumbs.db
 
 # Elevação onda 8 (artefatos gerados)
 .stryker-tmp/
+
+# Ambiente (ESP-18, 2026-12-29): qualquer variante do .env fora,
+# o arquivo de exemplo continua versionado
+.env.*
+!.env.example
