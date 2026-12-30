@@ -107,3 +107,7 @@ request apenas e SHA completo (ESP-19). O critério de chamado do SLO
 (ESP-20). A redação de segredo segue padrão declarado e o resumo é
 regra determinística, sem treino nem inferência, logo sem esquema de
 modelo (ESP-21).
+
+## ESP-01 Produto, passada de 30/12/2026
+
+Base relida no remoto antes da edição: `7934e0ef2f1d` (`7934e0ef2f1d98fa877a60710731bbc4ad14dd6e`). Aplicado em `docs/PRODUTO.md`, preservando tudo o que existia: análise conjunta de escolha com atributos e níveis reais deste produto, perfis completos combinados, proibição declarada antes de montar os perfis, tarefa de escolha com opção de não escolher nenhum, hipótese registrada antes da coleta, amostra alvo declarada como estimativa, utilidades parciais e importância relativa só após a coleta, simulação só dentro dos níveis testados e decisão cruzada com custo e teste real de compra. Registro declarado NÃO executado e sem coleta até rodar; nenhum número, demanda, preferência ou preço inventado como fato. Vereditos existentes das demais disciplinas preservados sem alteração.
