@@ -10,7 +10,7 @@
   },
   "description": "Servidor MCP que lê, resume e explica logs — diagnóstico de erro para agentes de IA, em pt-BR.",
   "devDependencies": {
-    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "24.3.0",
     "@vitest/coverage-v8": "5.1.2",
