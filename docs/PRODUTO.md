@@ -142,3 +142,32 @@ Hipótese declarada antes da coleta: a explicação em português simples com pr
 Amostra alvo: estimativa de planejamento: 30 pessoas válidas do perfil acima, antes de ler qualquer utilidade. É estimativa de planejamento declarada como estimativa, não contagem de gente já ouvida.
 Leitura, só depois da coleta: utilidades parciais por nível de cada atributo e importância relativa de cada atributo calculadas das escolhas, com a incerteza declarada ao lado. Simulação de perfil novo só dentro dos níveis testados, nunca extrapolando nível que ninguém escolheu. A decisão final cruza utilidade e importância com custo de construir e manter cada nível e com teste real de compra, porque escolha declarada em tarefa não é compra.
 Registro: análise NÃO executada até 30/12/2026, sem coleta, sem respondente e sem utilidade calculada. Nenhum número de demanda, preferência ou preço é afirmado aqui. Quando a coleta rodar, amostra real, tarefas aplicadas, utilidades parciais, importância relativa, simulações dentro dos níveis testados e a decisão tomada entram nesta seção, e a hipótese acima é conferida contra o resultado.
+
+## Priorização MoSCoW por prazo fixo, 31/12/2026
+
+Prazo fechado nomeado: a primeira versão pública utilizável do servidor MCP de logs, com as seis ferramentas respondendo sobre arquivo real de aplicação, fechada em quatro semanas contadas da abertura do ciclo de entrega. A data desse marco não se move quando o trabalho aperta; quem cede é o escopo, rebaixando ou cortando requisito pelas categorias abaixo. Nenhuma data de cliente, demanda, usuário, métrica ou preço é afirmada aqui como fato: o marco é a entrega do próprio produto, e a classificação vale para esse prazo.
+
+Repartição do esforço do prazo: Must Have com 55 por cento, abaixo do teto de sessenta por cento; Should Have com 25 por cento; Could Have com 20 por cento, em torno de vinte por cento como contingência que absorve atraso sem tocar no núcleo. Must Have só entra quando, sem o item, a entrega perde o sentido ou fica ilegal, insegura ou inviável.
+
+### Must Have, sem o qual a entrega não sai neste prazo
+
+- leitura somente dentro da lista de caminhos permitidos, com recusa de caminho fora dela e de travessia de diretório: sem essa cerca o agente alcança arquivo que ninguém autorizou e a entrega nasce insegura, perdendo o sentido de diagnóstico controlado.
+- redação de segredos em toda saída das ferramentas, antes de qualquer trecho de log sair do servidor: trecho bruto com senha ou token vazaria para o contexto do agente, e produto de log que vaza segredo é inviável em produção.
+- explicação do último erro em português simples, cobrindo os padrões brasileiros de Pix, NF-e, SEFAZ e certificado digital: é a promessa central registrada no README; sem ela resta busca genérica igual à que já existe em inglês.
+
+### Should Have, importante e cortável se o prazo apertar
+
+- resumo do log por janela de tempo com contagem de erros repetidos: acelera o diagnóstico de incidente longo, mas o erro explicado sozinho já entrega valor no prazo.
+- atualização mensal dos padrões brasileiros mantidos: mantém a cobertura viva depois da entrega, sem bloquear a primeira versão.
+
+### Could Have, contingência em torno de vinte por cento do esforço
+
+- explicação com próximo passo sugerido por tipo de erro conhecido: ajuda quem está de plantão, e entra só se a folga do prazo permitir sem tocar nos itens obrigatórios.
+- filtro por serviço e por nível de severidade na leitura: refina a busca em arquivo grande, mas a leitura permitida já resolve o caso principal.
+
+### Won't Have this time, exclusão registrada para este prazo
+
+- escrita, rotação ou apagamento de arquivo de log pelo servidor: exclusão registrada para este prazo: o servidor é só de leitura por princípio de segurança, e apagar log destruiria a evidência do incidente.
+- leitura de log remoto em nuvem de terceiro com credencial guardada: exclusão registrada para este prazo: guardar credencial alheia amplia a superfície de ataque e não cabe no ciclo fechado.
+
+Se um padrão novo de erro aparecer no meio do ciclo, ele entra na fila de atualização e não empurra a data: quem cede é o escopo, nunca o prazo nomeado acima. Item que mudar de categoria só muda com registro datado nesta seção, com o motivo escrito, para a exclusão registrada não voltar por conversa informal.
