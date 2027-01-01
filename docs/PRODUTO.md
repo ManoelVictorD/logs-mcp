@@ -171,3 +171,43 @@ Repartição do esforço do prazo: Must Have com 55 por cento, abaixo do teto de
 - leitura de log remoto em nuvem de terceiro com credencial guardada: exclusão registrada para este prazo: guardar credencial alheia amplia a superfície de ataque e não cabe no ciclo fechado.
 
 Se um padrão novo de erro aparecer no meio do ciclo, ele entra na fila de atualização e não empurra a data: quem cede é o escopo, nunca o prazo nomeado acima. Item que mudar de categoria só muda com registro datado nesta seção, com o motivo escrito, para a exclusão registrada não voltar por conversa informal.
+
+## Pontuação RICE e OKR, 01/01/2027
+
+### Pontuação RICE das iniciativas candidatas (A198)
+
+Quem está de plantão não precisa de mais uma busca em arquivo: precisa saber qual erro brasileiro derrubou o Pix, a NF-e ou o certificado, e qual é o próximo passo. As candidatas abaixo disputam o roteiro do servidor de logs e foram pontuadas para esse momento de incidente, não para uso tranquilo de escritório.
+
+Período nomeado: trimestre. Alcance em sessões de diagnóstico estimadas no cenário de planejamento: número declarado como estimativa de planejamento para comparar candidatas, nunca métrica de usuário, demanda ou receita afirmada como fato, porque não há medição de uso registrada neste documento. Impacto por pessoa na escala fixa de 3 maciço, 2 alto, 1 médio, 0,5 baixo e 0,25 mínimo. Confiança em 100, 80 ou 50 por cento conforme a evidência da estimativa. Esforço total de produto, design e engenharia em pessoas-mês, com mínimo de meio mês. Fórmula refeita em cada linha: pontuação igual a alcance vezes impacto vezes confiança, dividido pelo esforço.
+
+| Iniciativa candidata | Alcance estimado | Impacto | Confiança | Esforço em pessoas-mês | Pontuação RICE |
+|---|---|---|---|---|---|
+| próximo passo sugerido por padrão brasileiro conhecido, cobrindo Pix, SEFAZ e certificado digital | 380 | 2 | 80 por cento | 0,5 | 1216 |
+| resumo por janela de tempo com erros repetidos agrupados e contados | 420 | 2 | 80 por cento | 1 | 672 |
+| filtro por serviço e por nível de severidade na leitura permitida | 300 | 1 | 80 por cento | 0,5 | 480 |
+| atualização mensal dos padrões brasileiros com registro do que entrou e do que saiu | 350 | 1 | 50 por cento | 0,5 | 350 |
+| linha do tempo do incidente exportável para colar no registro do chamado | 180 | 2 | 50 por cento | 1,5 | 120 |
+
+Motivo de cada estimativa, na mesma ordem da tabela:
+
+- próximo passo sugerido por padrão brasileiro conhecido, cobrindo Pix, SEFAZ e certificado digital: transforma explicação em ação de plantão, que é onde o tempo de indisponibilidade mora.
+- resumo por janela de tempo com erros repetidos agrupados e contados: incidente longo vira retrato curto sem ler milhares de linhas repetidas.
+- filtro por serviço e por nível de severidade na leitura permitida: refina arquivo grande de aplicação com vários serviços misturados.
+- atualização mensal dos padrões brasileiros com registro do que entrou e do que saiu: padrão velho explica errado quando o gateway muda a mensagem.
+- linha do tempo do incidente exportável para colar no registro do chamado: ajuda o pós-incidente, mas não encurta o diagnóstico ao vivo.
+
+Ordenação resultante: 1º próximo passo sugerido por padrão brasileiro conhecido, cobrindo Pix, SEFAZ e certificado digital (1216); 2º resumo por janela de tempo com erros repetidos agrupados e contados (672); 3º filtro por serviço e por nível de severidade na leitura permitida (480); 4º atualização mensal dos padrões brasileiros com registro do que entrou e do que saiu (350); 5º linha do tempo do incidente exportável para colar no registro do chamado (120). Limiar de corte deste ciclo: pontuação de 450 ou mais entra no próximo ciclo, o que seleciona 3 de 5 candidatas; abaixo do limiar, a iniciativa fica na fila e só sobe com estimativa nova registrada. A ordem não é regra rígida diante de dependência obrigatória ou item indispensável: item fora da ordem exige motivo escrito e datado nesta seção, e a tabela é reavaliada quando qualquer estimativa mudar.
+
+### OKR do ciclo (A202)
+
+O rumo deste ciclo é simples de dizer e difícil de fingir: o agente explica o erro brasileiro sem deixar segredo escapar na explicação. Se a redação falhar uma vez, o objetivo falhou, por mais bonita que a resposta pareça.
+
+Ciclo declarado: primeiro trimestre de 2027. Objetivo qualitativo: diagnóstico de erro brasileiro em linguagem simples vira o caminho padrão do agente, sem vazamento de segredo em nenhuma saída.
+
+Resultados-chave mensuráveis, cada um com valor de partida verificável no estado atual do produto, meta do ciclo e evidência fácil de conferir. Nenhum cliente, demanda ou métrica de uso é inventado como fato: partida é o que o repositório mostra hoje, e meta é compromisso de produto, não promessa a terceiro.
+
+- Resultado-chave 1: famílias de erro brasileiro explicadas com teste próprio, de Pix e NF-e a certificado e gateways. Partida: 4 famílias nomeadas no README. Meta: 8 famílias com explicação e teste publicados. Evidência: contagem das famílias no repositório e suíte verde no CI.
+- Resultado-chave 2: ferramentas com redação de segredos e lista de caminhos provadas por teste adversário. Partida: 6 ferramentas existentes, sem contagem publicada por ferramenta neste documento. Meta: 6 de 6 ferramentas contadas e provadas, uma a uma. Evidência: tabela por ferramenta amarrada aos testes que rodam no CI.
+- Resultado-chave 3: cenários de erro brasileiro reproduzíveis na demonstração e na suíte. Partida: demonstração mostra as 6 ferramentas respondendo, sem contagem de cenários publicada. Meta: 10 cenários reproduzíveis com saída esperada conferida. Evidência: cenários versionados executados na demonstração e no CI.
+
+Conferência ao longo do ciclo registrada e datada nesta seção, sem transformar a lista em lista de tarefas: resultado-chave descreve resultado, não atividade. Ao fim do ciclo, nota de 0 a 1 por resultado a partir da evidência, com média em torno de 0,6 a 0,7 tratada como sinal de ambição saudável e nota cheia repetida tratada como meta pouco ambiciosa para o ciclo seguinte. A nota nunca avalia pessoa.
